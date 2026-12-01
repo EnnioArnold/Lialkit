@@ -24,7 +24,7 @@ from .regression import _invers_AtA
 from .render import Result, Step, tex_number
 
 __all__ = ["MehrfachRegressionResult", "mehrfachregression", "residualmatrix",
-           "zentriermatrix", "GEWICHTHEBER_X", "GEWICHTHEBER_Y"]
+           "zentriermatrix", "GEWICHTHEBER_X", "GEWICHTHEBER_Y", "pruefe_pqm"]
 
 # Folie 5: Training (h/Woche) und Protein (g/kg/Tag) -> maximales Gewicht (kg)
 GEWICHTHEBER_X = [[2, "1.1"], [2, "1.9"], [4, 2], [5, "1.5"], [7, "2.1"]]
@@ -113,7 +113,7 @@ def mehrfachregression(X, y, konstante: bool = True, decimal: bool = False) -> M
         Step("Parametervektor", detail=r"\hat{b} = (X^T X)^{-1} X^T y",
              items=[("(X^T X)^{-1}", inv), (r"\hat{b}", b)],
              note="XᵀX ist invertierbar, weil die Spalten linear unabhängig sind (Folie 11)."),
-        Step("Projektionsmatrix (Hut-Matrix)", detail=r"P = X\,(X^T X)^{-1} X^T",
+        Step("Projektions-, Prädiktions- oder Hut-Matrix", detail=r"P = X\,(X^T X)^{-1} X^T",
              items=[("P", P)],
              note="P² = P und Pᵀ = P" + (" stimmen." if P @ P == P and P.T == P else ": ACHTUNG, Probe schlägt fehl.")),
         Step("Vorhergesagte Zielgrössen", detail=r"\hat{y} = P\,y = X\hat{b}", items=[(r"\hat{y}", yhat)]),
@@ -127,4 +127,44 @@ def mehrfachregression(X, y, konstante: bool = True, decimal: bool = False) -> M
         Step("Bestimmtheitsmass", detail=f"R^2 = 1 - \\frac{{SQR}}{{SQT}} = {t(r2)}",
              note=f"R² ≈ {float(r2):.4f}: {float(r2) * 100:.1f} % der Streuung von y erklärt das Modell."),
     ]
+    return out
+
+
+def pruefe_pqm(X, y, konstante: bool = True, decimal: bool = False) -> Result:
+    """
+    SW9 Aufgaben 1a und 2 am Zahlenbeispiel: Xᵀe = 0 (je Spalte xᵢᵀe = 0),
+    P und Q symmetrisch und idempotent, die zentrierende Matrix M (m×m) mit
+    Mᵀ = M, M² = M, My = y − ȳ und SQT = (y − ȳ)ᵀ(y − ȳ) = yᵀMy.
+    Die Musterlösung beweist das allgemein; hier wird es nachgerechnet.
+    """
+    r = mehrfachregression(X, y, konstante, decimal)
+    X, P, Q, M, e, y = r.X, r.P, r.Q, r.M, r.e, r.y
+    t = lambda v: tex_number(v, decimal)
+    ym = sum(y.values) / len(y)
+    zentriert = y - Vector([ym] * len(y))
+    gleich = lambda ok: "stimmt." if ok else "ACHTUNG: stimmt nicht."   # noqa: E731
+    Xte = (X.T @ e.as_matrix()).column(0)
+    out = Result(decimal)
+    out.title = "Prädiktions-, Residual- und zentrierende Matrix"
+    out.summary = "P, Q und M sind symmetrisch und idempotent; My = y − ȳ, SQT = yᵀMy."
+    out.steps = [
+        Step("Fehler senkrecht auf C(X) (Aufgabe 1a)",
+             detail=", \\quad ".join(f"x_{{{j + 1}}}^T e = {t(v)}" for j, v in enumerate(Xte.values)),
+             items=[("X^T", X.T), ("e", e)],
+             note="Zusammengefasst 0 = Xᵀe = Xᵀ(y − Xb̂): " + gleich(Xte.is_zero())),
+        Step("Prädiktionsmatrix (Aufgabe 2a)", detail=r"P^T = P, \quad P^2 = P",
+             items=[("P", P)], note="Pᵀ = P und P² = P " + gleich(P.T == P and P @ P == P)),
+        Step("Residualmatrix (Aufgabe 2b)", detail=r"Q = I - P,\quad Q^T = Q, \quad Q^2 = Q",
+             items=[("Q", Q)], note="Qᵀ = Q und Q² = Q " + gleich(Q.T == Q and Q @ Q == Q)),
+        Step(f"Zentrierende Matrix für m = {X.m} (Aufgabe 2c)",
+             detail=r"M = I - \tfrac{1}{m}\,\mathbf{1}\mathbf{1}^T,\quad M^T = M,\quad M^2 = M",
+             items=[("M", M)], note="Mᵀ = M und M² = M " + gleich(M.T == M and M @ M == M)),
+        Step("M zieht den Mittelwert ab", detail=f"\\bar y = {t(ym)}, \\quad M y = y - \\bar y",
+             items=[("My", (M @ y.as_matrix()).column(0))],
+             note="My = y − ȳ " + gleich((M @ y.as_matrix()).column(0) == zentriert)),
+        Step("SQT", detail=f"(y - \\bar y)^T (y - \\bar y) = {t(zentriert.norm_squared())} = y^T M y = {t(r.sqt)}",
+             note=f"SQT = SQE + SQR: {float(r.sqt):.4f} = {float(r.sqe):.4f} + {float(r.sqr):.4f} "
+                  "(Appendix der Lösung)."),
+    ]
+    out.highlights = [("P", P), ("Q", Q), ("M", M), ("SQT", r.sqt)]
     return out
