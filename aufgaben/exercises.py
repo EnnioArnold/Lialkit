@@ -112,7 +112,8 @@ _add(Exercise(
     "Längen, Skalarprodukt, Winkel und Vektorprodukt von u und v.",
     {"u": Vector([2, -3, 6]), "v": Vector([-1, 4, 8])},
     "vectors",
-    "Beide Längen gehen hier exakt auf — 49 und 81 sind Quadratzahlen."))
+    "Beide Längen gehen hier exakt auf — 49 und 81 sind Quadratzahlen. "
+    "Das Blatt fragt nur a) bis c); das Vektorprodukt rechnet loese() als Zusatz."))
 
 # -- Semesterwoche 2: Gauss-Elimination ------------------------------------
 
@@ -173,8 +174,10 @@ _add(Exercise(
 for _key, _rows in [("a", [[4, 3], [8, 6]]), ("b", [[4, 3], [8, 7]]),
                     ("c", [[6, 6], [6, 6]]),
                     ("d", [[1, 0, 0], [1, 1, 0], [1, 1, 1]])]:
+    # Auf dem Blatt heissen die Matrizen A, B, C, D; der Datenschlüssel bleibt "A".
     _add(Exercise(
-        f"SW4.1{_key}", "SW4", f"Regulär oder singulär? ({_key})",
+        f"SW4.1{_key}", "SW4",
+        f"Regulär oder singulär? ({_key}: Matrix {'ABCD'['abcd'.index(_key)]})",
         "Die Inverse berechnen, falls sie existiert — sonst begründen, "
         "warum nicht.",
         {"A": _m(_rows)}, "inverse"))
@@ -182,7 +185,8 @@ for _key, _rows in [("a", [[4, 3], [8, 6]]), ("b", [[4, 3], [8, 7]]),
 for _key, _rows in [("a", [[0, 3], [4, 0]]), ("b", [[2, 0], [4, 2]]),
                     ("c", [[3, 4], [5, 7]])]:
     _add(Exercise(
-        f"SW4.2{_key}", "SW4", f"Inverse direkt und mit Gauss-Jordan ({_key})",
+        f"SW4.2{_key}", "SW4",
+        f"Inverse direkt und mit Gauss-Jordan ({_key}: Matrix {'ABC'['abc'.index(_key)]})",
         "Die Inverse einmal direkt mit den Einheitsvektoren als rechten "
         "Seiten und einmal mit Gauss-Jordan berechnen.",
         {"A": _m(_rows)}, "inverse"))
@@ -258,6 +262,64 @@ for _k in [k for k in EXERCISES if k.startswith("SW5.")]:
     _add(Exercise(_k.replace("SW5", "SW6", 1), "SW6", _e.title, _e.task,
                   dict(_e.data), _e.method,
                   (_e.note + " " if _e.note else "") + f"Dieselbe Aufgabe wie {_k}."))
+
+# -- Ergänzungen SW1 bis SW3: die restlichen Aufgaben der Blätter -------------
+# Für SW1 und SW2 gibt es keine Musterlösung; SW3 verweist nur auf Notebooks
+# (lial-sw-03-aufgabe-2-*.ipynb), die nicht vorliegen. Darum steht hier nur
+# die Aufgabe; loese() rechnet, wo es etwas zu rechnen gibt.
+
+_KEINE_LOESUNG = "Keine Musterlösung vorhanden."
+
+_add(Exercise(
+    "SW1.1a", "SW1", "Rechenregeln für Vektoren (Folie 18)",
+    "Für jede der acht Rechenregeln V1–V4, S1–S4 ein Beispiel mit selbst "
+    "gewählten Vektoren in R³ rechnen.",
+    {"a": Vector([1, 2, 3]), "b": Vector([-2, 0, 4]), "c": Vector([3, -1, 1]),
+     "lambda": 2, "mu": -3},
+    "rechenregeln",
+    "Die Vektoren und Skalare sind frei gewählt (das Blatt verlangt eigene). "
+    + _KEINE_LOESUNG))
+
+for _key, _task in (
+        ("b", "Beweisen: In einem Parallelogramm ABCD halbieren sich die "
+              "Diagonalen (Schnittpunkt E ist Mittelpunkt beider)."),
+        ("c", "Beweisen: Die Verbindungen von A zu den Mittelpunkten von BC und "
+              "CD teilen die Diagonale BD in drei gleiche Teile.")):
+    _add(Exercise(
+        f"SW1.1{_key}", "SW1", f"Beweis am Parallelogramm ({_key})", _task,
+        {"u": "AB", "v": "AD"}, "beweis",
+        "Beweisaufgabe mit u = AB und v = AD wie in der Skizze. " + _KEINE_LOESUNG))
+
+_add(Exercise(
+    "SW2.1", "SW2", "Gleichungssystem in Matrixdarstellung",
+    "Wie liest man aus der Matrix A die Anzahl der Unbekannten und die Anzahl "
+    "der Gleichungen ab?", {}, "frage",
+    "Verständnisfrage. " + _KEINE_LOESUNG))
+
+_add(Exercise(
+    "SW2.2", "SW2", "Zeilenstufenform",
+    "Eine Matrix angeben, die obere Dreiecksmatrix ist, aber nicht "
+    "Zeilenstufenform hat.", {}, "frage",
+    "Verständnisfrage (Folien 10–11). " + _KEINE_LOESUNG))
+
+_add(Exercise(
+    "SW3.2a", "SW3", "LR-Zerlegung für SW2, Aufgabe 3",
+    "Das System aus SW2, Aufgabe 3 mittels LR-Zerlegung lösen.",
+    {"A": _m([[6, -1, -1], [1, 1, 10], [2, -1, 1]]), "b": Vector([4, -6, -2])},
+    "lu",
+    "Musterlösung nur als Notebook lial-sw-03-aufgabe-2-a.ipynb (liegt nicht vor). "
+    "Gauss auf Folie 16 der SW2 ergibt {(1, 3, −1)}."))
+
+_add(Exercise(
+    "SW3.2b", "SW3", "LR-Zerlegung für SW2, Aufgabe 4.1",
+    "Das System 1 aus SW2, Aufgabe 4 (Lineare Gleichungssysteme) mittels "
+    "LR-Zerlegung lösen.",
+    {"A": _m([[1, 1, 2], [-1, -2, 3], [3, -7, 4]]), "b": Vector([8, 1, 10])},
+    "lu",
+    "TODO: Das Blatt sagt »Aufgabe 1 zu den linearen Gleichungssystemen«; "
+    "gemeint ist vermutlich SW2.4.1 (SW2.1 hat kein System). Musterlösung nur "
+    "als Notebook lial-sw-03-aufgabe-2-b.ipynb (liegt nicht vor)."))
+
 
 # -- Semesterwoche 7 und 8: Beispiele und Übung aus den Folien -----------------
 # Für SW7/SW8 gibt es weder ein Übungsblatt noch eine Musterlösung, nur die
@@ -426,6 +488,14 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
         from ..rechnen.regression import projektionsmatrix
         return projektionsmatrix(data["A"], decimal=decimal)
 
+    if ex.method == "rechenregeln":
+        return _rechenregeln(ex, decimal)
+
+    if ex.method in ("beweis", "frage"):
+        raise ValueError(
+            "Das ist eine Beweis- bzw. Verständnisaufgabe ohne Musterlösung; "
+            "hier gibt es nichts zu rechnen.")
+
     if ex.method == "program":
         raise ValueError(
             "Diese Aufgabe sollst du selbst programmieren. Das Gerüst mit "
@@ -508,4 +578,30 @@ def _det_property(ex: Exercise, decimal: bool):
                   "der Inversen überein."),
     ]
     out.highlights = [(r"\det(A^{-1})", inv_det)]
+    return out
+
+
+def _rechenregeln(ex: Exercise, decimal: bool):
+    """SW1.1a: die acht Regeln V1–V4, S1–S4 (SW 1, Folie 18) am Beispiel."""
+    from ..rechnen.render import Result, Step
+
+    a, b, c = ex.data["a"], ex.data["b"], ex.data["c"]
+    lam, mu = ex.data["lambda"], ex.data["mu"]
+    null = Vector([0] * len(a))
+    regeln = [
+        ("V1", "(a + b) + c = a + (b + c)", (a + b) + c, a + (b + c)),
+        ("V2", "a + 0 = a", a + null, a),
+        ("V3", "a + (−a) = 0", a + a.scaled(-1), null),
+        ("V4", "a + b = b + a", a + b, b + a),
+        ("S1", "λ·(a + b) = λ·a + λ·b", (a + b).scaled(lam), a.scaled(lam) + b.scaled(lam)),
+        ("S2", "(λ + µ)·a = λ·a + µ·a", a.scaled(lam + mu), a.scaled(lam) + a.scaled(mu)),
+        ("S3", "(λ·µ)·a = λ·(µ·a)", a.scaled(lam * mu), a.scaled(mu).scaled(lam)),
+        ("S4", "1·a = a", a.scaled(1), a),
+    ]
+    out = Result(decimal)
+    out.title, out.summary = ex.title, f"λ = {lam}, µ = {mu}; alle acht Regeln geprüft."
+    for name, regel, links, rechts in regeln:
+        out.steps.append(Step(f"{name}: {regel}", items=[("links", links), ("rechts", rechts)],
+                              note="stimmt" if links == rechts else "stimmt NICHT"))
+    out.highlights = [(name, "✓" if l == r else "✗") for name, _, l, r in regeln]
     return out

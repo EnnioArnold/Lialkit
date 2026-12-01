@@ -69,7 +69,7 @@ from lialkit.aufgaben.uebung import pruefe_lr, vorlage  # noqa: E402
 WEEKS = ('SW1', 'SW2', 'SW3', 'SW4')
 KEYS = [k for w in WEEKS for k in liste(w)]
 NOTE_MISMATCH = {'SW2.4.2', 'SW2.4.4'}       # Notiz widerspricht den Daten (siehe test_sw2_solution_kinds)
-SELF_PROGRAM = {'SW3.3'}          # soll der Student selbst programmieren
+SELF_PROGRAM = {'SW3.3'} | {k for k in KEYS if aufgabe(k).method in ('beweis', 'frage')}   # nichts zu rechnen
 
 def _render(res):
     assert repr(res) and res.latex() and res._repr_html_()
@@ -117,6 +117,8 @@ def test_sw2_solution_kinds():
     kind = {"eindeutig": "unique", "unendlich viele": "infinite", "überbestimmt": "none"}
     for k in liste("SW2"):
         ex = aufgabe(k)
+        if ex.method == "frage":                             # SW2.1, SW2.2: Verständnisfragen
+            continue
         r = loese(k)
         Ab = ex.data["A|b"]
         assert Ab.augmented
