@@ -814,17 +814,18 @@ def pick_font(candidates: Sequence[str], fallback: str) -> str:
 
 class Fonts:
     def __init__(self):
+        D.register_qt_fonts()          # mitgelieferte Schriften (assets/fonts)
         self.family = pick_font(D.FONT_UI, "Sans Serif")
         self.display = pick_font(D.FONT_DISPLAY, "Serif")
         self.mono_family = pick_font(D.FONT_MONO, "Monospace")
 
     def f(self, size: int, weight: int = QFont.Normal,
           display: bool = False, mono: bool = False) -> QFont:
-        # Überschriften ab 20 pt in der Serif Light, kleiner Fliesstext bleibt Inter.
+        # Überschriften ab 20 pt in der Display-Schrift (Bricolage 700), sonst Geist.
         serif = display and size >= 20
         fam = self.mono_family if mono else (self.display if serif else self.family)
         font = QFont(fam, size)
-        font.setWeight(QFont.Light if serif else weight)
+        font.setWeight(QFont.Weight(D.DISPLAY_WEIGHT) if serif else weight)
         if not mono:
             font.setLetterSpacing(QFont.PercentageSpacing,
                                   D.DISPLAY_SPACING if serif else D.UI_SPACING)
@@ -951,14 +952,14 @@ class Card(QFrame):
 
 class Atmosphere(QWidget):
     """
-    Weiche Pastell-Orbs hinter dem Seitenkopf, nur Stimmung: liegt unter allen
+    Weiche warme Glows (Hero-Töne) hinter dem Seitenkopf, nur Stimmung: liegt unter allen
     Controls, fängt keine Mausereignisse und wird nur bei Grössen- oder
     Themenwechsel neu gemalt (als Pixmap gecacht, kostet beim Scrollen nichts).
     """
     HEIGHT = 380
     # (x-Anteil, y in px, Radius in px, Farbe)
-    BLOBS = ((0.82, 40, 300, D.LAVENDER), (0.62, 120, 240, D.MINT),
-             (0.96, 190, 230, D.PEACH), (0.30, 20, 210, D.SKY))
+    BLOBS = ((0.82, 40, 300, D.ORBS[0]), (0.62, 120, 240, D.ORBS[1]),
+             (0.96, 190, 230, D.ORBS[2]), (0.30, 20, 210, D.ORBS[3]))
 
     def __init__(self, host: QWidget):
         super().__init__(host)
@@ -989,9 +990,6 @@ class Atmosphere(QWidget):
             q.setPen(Qt.NoPen)
             top = 0.24 if T["dark"] else 0.55
             for fx, y, r, col in self.BLOBS:
-                if T["dark"]:
-                    col = {D.LAVENDER: D.ORBS_DARK["LAVENDER"], D.SKY: D.ORBS_DARK["SKY"],
-                           D.MINT: D.ORBS_DARK["MINT"], D.PEACH: D.ORBS_DARK["PEACH"]}[col]
                 c = QColor(col)
                 grad = QRadialGradient(QPointF(fx * self.width(), y), r)
                 c.setAlphaF(top)
@@ -2351,7 +2349,7 @@ def theme_figure(figure):
             if child.get_linestyle() == "-" and child.get_linewidth() <= 1.01:
                 child.set_color(sec)
             elif (getattr(child, "_lk_ink", False)
-                  or str(child.get_color()).lower() in (D.INK_SOFT, "k", "black")):
+                  or str(child.get_color()).lower() in (D.INK, "k", "black")):
                 # Schwarze Datenlinien (das Bild einer Abbildung): sonst im
                 # Dunkelmodus unsichtbar. Gemerkt, damit der Rückwechsel klappt.
                 child._lk_ink = True
@@ -2366,7 +2364,7 @@ def theme_figure(figure):
                            or getattr(legend, "legendHandles", [])):
                 if (hasattr(handle, "get_color") and
                         (getattr(handle, "_lk_ink", False)
-                         or str(handle.get_color()).lower() in (D.INK_SOFT, "k", "black"))):
+                         or str(handle.get_color()).lower() in (D.INK, "k", "black"))):
                     handle._lk_ink = True
                     handle.set_color(text)
 

@@ -3,10 +3,10 @@
 Zeichnen: Vektoren, Geraden, Ebenen und Spate.
 
 Flaches mit Matplotlib — das passt zu euren Notebooks und lässt sich
-drucken. Gestaltung wie die App (Tokens aus design.py): Tinte, ein ruhiger Lavendel-Akzent,
-Hairline-Gitter, Inter falls installiert. Räumliches zusätzlich mit Plotly, weil ein Spat erst verständlich
-wird, wenn man ihn drehen kann. Fehlt Plotly, fällt alles auf Matplotlib
-zurück, statt abzubrechen.
+drucken. Gestaltung wie die App (Tokens aus design.py, Replicate-Look): Creme-Grund,
+Tinte, Orange als einziger Akzent, Hairline-Gitter, Geist (Titel Bricolage Grotesque).
+Räumliches zusätzlich mit Plotly, weil ein Spat erst verständlich wird, wenn man
+ihn drehen kann. Fehlt Plotly, fällt alles auf Matplotlib zurück, statt abzubrechen.
 """
 
 from __future__ import annotations
@@ -18,30 +18,43 @@ from typing import Sequence
 from .. import design as D
 from ..rechnen.core import Matrix, Vector, fmt
 
-# Tokens aus design.py: Tinte, ein ruhiger Lavendel-Akzent, Hairline-Gitter.
-INK = D.INK_SOFT
-RED = D.PLOT_ACCENT        # Name bleibt (API der Zeichenmodule): Original/Hervorhebung
+# Tokens aus design.py: Tinte, Orange als einziger Akzent, Hairline-Gitter.
+INK = D.PLOT_INK
+RED = D.PLOT_ACCENT        # Name bleibt (API der Zeichenmodule): Orange, Bild/Hervorhebung
+ORIGINAL = D.PLOT_ORIGINAL  # Charcoal: das Original einer Abbildung
 GREY = D.PLOT_MUTED
 LIGHT = D.HAIRLINE_STRONG
 GRID = D.PLOT_GRID
 COLORS = list(D.PLOT_COLORS)
+D.register_mpl_fonts()
 
-D.refresh_mpl_fonts()
-_FONTS = D.FONT_UI + ["Liberation Sans"]
+
+def _known(names):
+    """Nur Schriften, die Matplotlib kennt, DejaVu zuletzt: deckt Griechisch, ᵢ, ᵀ, ↦ ab."""
+    from matplotlib import font_manager as fm
+    have = {f.name for f in fm.fontManager.ttflist}
+    return [n for n in names if n in have and n != "DejaVu Sans"] + ["DejaVu Sans"]
+
+
+# Explizite Liste statt "sans-serif": nur so fällt Matplotlib für fehlende Glyphen
+# (Geist hat kein Griechisch) auf die nächste Schrift zurück statt Kästchen zu zeichnen.
+_FONTS = _known(D.FONT_UI)
+TITLE = dict(fontfamily=_known(D.FONT_DISPLAY), fontweight="bold")   # Titel in Bricolage 700
 _RC = {
-    "font.family": "sans-serif", "font.sans-serif": _FONTS,
-    "font.size": 10.5, "axes.titlesize": 12, "axes.unicode_minus": True,
-    "figure.facecolor": D.SURFACE, "axes.facecolor": D.SURFACE,
-    "savefig.facecolor": D.SURFACE, "text.color": INK,
-    "axes.labelcolor": D.BODY, "axes.edgecolor": D.HAIRLINE_STRONG,
-    "xtick.color": D.MUTED, "ytick.color": D.MUTED,
+    "font.family": _FONTS,
+    "font.size": 10.5, "axes.titlesize": 13, "axes.unicode_minus": True,
+    "figure.facecolor": D.PLOT_BG, "axes.facecolor": D.PLOT_BG,
+    "savefig.facecolor": D.PLOT_BG, "text.color": INK,
+    "axes.labelcolor": D.BODY, "axes.edgecolor": GRID,
+    "xtick.color": D.MUTE, "ytick.color": D.MUTE,
     "grid.color": GRID, "grid.linewidth": 0.8,
     "lines.solid_capstyle": "round", "lines.solid_joinstyle": "round",
     "lines.dash_capstyle": "round", "patch.linewidth": 1.0,
     "legend.frameon": False, "mathtext.fontset": "dejavusans",
 }
-_PLOTLY_FONT = dict(family="Inter, Helvetica Neue, Helvetica, Arial, sans-serif",
-                    color=INK)
+_PLOTLY_FONT = dict(family=", ".join(D.FONT_UI[:4]) + ", sans-serif", color=INK)
+_PLOTLY_TITLE = dict(family=", ".join(D.FONT_DISPLAY[:3]) + ", sans-serif", color=INK,
+                     size=18, weight=700)
 
 
 def _swiss(fn):
@@ -56,8 +69,9 @@ def _swiss(fn):
 
 def _plotly_layout(figure, title, height):
     figure.update_layout(
-        title=title or None, template="simple_white", height=height,
-        font=_PLOTLY_FONT, paper_bgcolor=D.SURFACE,
+        title=dict(text=title, font=_PLOTLY_TITLE) if title else None,
+        template="simple_white", height=height, colorway=COLORS,
+        font=_PLOTLY_FONT, paper_bgcolor=D.PLOT_BG, plot_bgcolor=D.PLOT_BG,
         margin=dict(l=0, r=0, t=40 if title else 10, b=0))
 
 
@@ -115,8 +129,8 @@ def _apply_limits_mpl(ax, lims):
 
 def _scene_axes(lims):
     """Plotly: Achsenbereiche ab 0, gleiche Massstäbe."""
-    ax = dict(gridcolor=GRID, zerolinecolor=D.HAIRLINE_STRONG, linecolor=D.HAIRLINE_STRONG,
-              backgroundcolor=D.SURFACE, showbackground=False)
+    ax = dict(gridcolor=GRID, zerolinecolor=D.STONE, linecolor=D.STONE,
+              backgroundcolor=D.PLOT_BG, showbackground=False)
     return dict(aspectmode="data",
                 xaxis=dict(title="x", range=list(lims[0]), **ax),
                 yaxis=dict(title="y", range=list(lims[1]), **ax),
@@ -124,31 +138,35 @@ def _scene_axes(lims):
 
 
 def _style_3d(ax, title: str = ""):
-    """Matplotlib-3D: weisse Wände, feine graue Gitterlinien, keine Füllung."""
+    """Matplotlib-3D: durchsichtige Wände, Hairline-Gitter, keine Füllung."""
+    from matplotlib.ticker import MaxNLocator
     for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
         axis.pane.set_facecolor((1, 1, 1, 0))
-        axis.pane.set_edgecolor(LIGHT)
+        axis.pane.set_edgecolor(GRID)
+        axis.line.set_color(D.STONE)
         axis._axinfo["grid"].update(color=GRID, linewidth=0.6)
+        # kurze Achsen sonst mit überlappenden Zahlen; die erste y-Zahl stösst an die letzte x-Zahl
+        axis.set_major_locator(MaxNLocator(nbins=4, prune="lower" if axis is ax.yaxis else None))
     ax.set_xlabel("x")
     ax.set_ylabel("y")
     ax.set_zlabel("z")
     if title:
-        ax.set_title(title, fontsize=12, loc="left")
+        ax.set_title(title, loc="left", **TITLE)
 
 
 def _style_2d(ax, title: str = ""):
     ax.set_aspect("equal", adjustable="box")
     ax.grid(True, color=GRID, linewidth=0.6)
     ax.set_axisbelow(True)
-    ax.axhline(0, color=D.HAIRLINE_STRONG, linewidth=1.0, zorder=1)
-    ax.axvline(0, color=D.HAIRLINE_STRONG, linewidth=1.0, zorder=1)
+    ax.axhline(0, color=D.STONE, linewidth=1.0, zorder=1)
+    ax.axvline(0, color=D.STONE, linewidth=1.0, zorder=1)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
-        ax.spines[side].set_color(D.HAIRLINE_STRONG)
-    ax.tick_params(length=3)
+        ax.spines[side].set_color(D.STONE)
+    ax.tick_params(length=3, color=GRID)
     if title:
-        ax.set_title(title, fontsize=12, loc="left", pad=12)
+        ax.set_title(title, loc="left", pad=12, **TITLE)
 
 
 # ==========================================================================
@@ -219,7 +237,7 @@ def _plot_vectors_mpl(vecs, origins, labels, title, dim, chain, size):
                         arrowprops=dict(arrowstyle="-|>", color=GREY,
                                         lw=2, ls="--", shrinkA=0, shrinkB=0))
             ax.text(total[0] / 2, total[1] / 2, "  Summe", color=GREY,
-                    fontsize=10)
+                    fontsize=10, va="top")          # unter die eigene Linie
         points = [[0.0, 0.0]] + [_floats(o + v) for o, v in zip(origins, vecs)] \
                  + [_floats(o) for o in origins]
         xs = [p[0] for p in points]
@@ -309,7 +327,7 @@ def plot_spat(u, v, w, title: str = "", interactive: bool | None = None,
                 x=[corners[a][0], corners[b][0]],
                 y=[corners[a][1], corners[b][1]],
                 z=[corners[a][2], corners[b][2]],
-                mode="lines", line=dict(color=GREY, width=3),
+                mode="lines", line=dict(color=D.STONE, width=3),
                 showlegend=False, hoverinfo="skip"))
         for i, (vec, name) in enumerate(zip((u, v, w), names)):
             dx, dy, dz = _floats(vec)
@@ -332,7 +350,7 @@ def plot_spat(u, v, w, title: str = "", interactive: bool | None = None,
     fig = plt.figure(figsize=(6.5, 5.5))
     ax = fig.add_subplot(111, projection="3d")
     for a, b in edges:
-        ax.plot(*zip(corners[a], corners[b]), color=GREY, linewidth=1.2)
+        ax.plot(*zip(corners[a], corners[b]), color=D.STONE, linewidth=1.2)   # heller als w (Ash)
     for i, (vec, name) in enumerate(zip((u, v, w), names)):
         dx, dy, dz = _floats(vec)
         ax.quiver(0, 0, 0, dx, dy, dz, color=COLORS[i],
@@ -399,7 +417,7 @@ def plot_plane(plane, span=(-2, 2), points=None, title: str = "",
             y=[[p[1] for p in row] for row in surface],
             z=[[p[2] for p in row] for row in surface],
             opacity=0.55, showscale=False,
-            colorscale=[[0, GRID], [1, D.MUTED_SOFT]], name="Ebene")]
+            colorscale=[[0, GRID], [1, D.STONE]], name="Ebene")]
         px, py, pz = _floats(plane.p)
         nx, ny, nz = _floats(plane.n.normalized()
                              if not plane.n.is_zero() else plane.n)
@@ -428,7 +446,7 @@ def plot_plane(plane, span=(-2, 2), points=None, title: str = "",
         np.array([[p[0] for p in row] for row in surface], dtype=float),
         np.array([[p[1] for p in row] for row in surface], dtype=float),
         np.array([[p[2] for p in row] for row in surface], dtype=float),
-        alpha=0.35, color=D.MUTED_SOFT, edgecolor="none")
+        alpha=0.35, color=D.STONE, edgecolor="none")
     px, py, pz = _floats(plane.p)
     nx, ny, nz = _floats(plane.n)
     ax.quiver(px, py, pz, nx, ny, nz, color=RED, linewidth=2,
@@ -472,7 +490,7 @@ def plot_transformation(A, title: str = "", grid: int = 5):
             for line in (line_a, line_b):
                 pts = [apply(*p) if transform else p for p in line]
                 ax.plot([p[0] for p in pts], [p[1] for p in pts],
-                        color="#cccccc", linewidth=0.6, zorder=1)
+                        color=D.STONE, linewidth=0.6, zorder=1)
         square = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
         pts = [apply(*p) if transform else p for p in square]
         ax.fill([p[0] for p in pts], [p[1] for p in pts], color=RED,
@@ -491,6 +509,6 @@ def plot_transformation(A, title: str = "", grid: int = 5):
         _style_2d(ax, name)
     value = det(A).value
     fig.suptitle(title or f"Flächenfaktor |det A| = {fmt(abs(value))}",
-                 fontsize=12, x=0.02, ha="left")
+                 fontsize=13, x=0.02, ha="left", **TITLE)
     fig.tight_layout()
     return _finish(fig)

@@ -2,98 +2,156 @@
 Design-Tokens für App, Zeichnungen und Animationen: EINE Stelle für Farben,
 Radien, Abstände und Schriften.
 
-Look angelehnt an eine unabhängige Analyse des ElevenLabs-Designsystems
-(getdesign.md, DESIGN.md): warmes Off-White, Tinte, weisse Karten mit Hairline,
-Pillen-Buttons, Pastell-Orbs nur als Atmosphäre. Waldenburg ist nicht frei
-verfügbar; als Ersatz dient EB Garamond Light. Keine Fontdateien im Repo:
-die Schriften werden nur benutzt, wenn sie auf dem Rechner installiert sind.
-Reines Python, kein Qt/Matplotlib/Manim-Import.
+Look angelehnt an eine unabhängige Analyse des Replicate-Designsystems
+(getdesign.md): warmes Creme (#f9f7f3), Tinte (#202020), flache Farbblöcke mit
+1px-Hairlines, keine Schatten, Pillen für alles Interaktive. Orange #ea2804 ist
+der EINZIGE Akzent (CTA, Links, Hervorhebung), nie Fliesstext oder grosse Fläche.
+Grün/Blau nur funktional. Code nur in dunklen Code-Wells (#202020).
+
+Schriften liegen in `assets/fonts/` (SIL OFL): Bricolage Grotesque (Display,
+Ersatz für rb-freigeist-neue), Geist (UI/Body, Ersatz für basier-square), JetBrains
+Mono (Code). Statische TTFs statt variabler: Matplotlib und Typst (manimgx) lesen
+von variablen Fonts nur die Standardinstanz, ein Bold wäre dort nicht erreichbar.
+
+Reines Python, kein Qt/Matplotlib/Manim-Import auf Modulebene.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 # --- Rohfarben ---------------------------------------------------------
-INK = "#0c0a09"
-INK_SOFT = "#292524"          # primary
-BODY = "#4e4e4e"
-MUTED = "#777169"
-MUTED_SOFT = "#a8a29e"
-HAIRLINE = "#e7e5e4"
-HAIRLINE_STRONG = "#d6d3d1"
-CANVAS = "#f5f5f5"
-CANVAS_SOFT = "#fafafa"
-SURFACE = "#ffffff"
-SURFACE_STRONG = "#f0efed"
-DARK = "#0c0a09"
-DARK_ELEVATED = "#1c1917"
-ON_DARK_SOFT = "#a8a29e"
+PRIMARY = "#ea2804"           # Orange: einziger Akzent
+PRIMARY_DEEP = "#c01f00"      # Hover/gedrückt, Fehler
+HERO_GLOW = "#ff6a3d"         # nur Hero-Band, Glow, Partikel
+HERO_PINK = "#f4a8a0"
 
-# Pastell nur als Atmosphäre (Orbs, Flächen), nie als Schriftfarbe
-MINT, PEACH, LAVENDER, SKY, ROSE = "#a7e5d3", "#f4c5a8", "#c8b8e0", "#a8c8e8", "#e8b8c4"
-ORBS = (MINT, PEACH, LAVENDER, SKY, ROSE)
+INK = "#202020"
+BODY = "#3a3a3a"
+CHARCOAL = "#575757"
+MUTE = "#646464"
+ASH = "#8d8d8d"
+STONE = "#bbbbbb"
+ON_DARK = "#fcfcfc"
 
-# Dunkelmodus: gesättigtere Töne, sonst wirken Pastelle auf Tinte grau
-ORBS_DARK = dict(LAVENDER="#7c5cd6", SKY="#3b82c4", MINT="#2fa88a", PEACH="#d9743c")
+CANVAS = "#f9f7f3"            # warmes Creme, Seitenhintergrund
+SURFACE_BONE = "#f3f0e8"
+SURFACE_CARD = "#ffffff"
+SURFACE_DARK = "#202020"      # Code-Wells, dunkle Karten
+SURFACE_DEEP = "#000000"
 
-ERROR = "#dc2626"
-SUCCESS = "#16a34a"
+HAIRLINE = "rgba(32,32,32,0.12)"        # für Qt-Stylesheets
+HAIRLINE_SOLID = "#dfddda"              # dieselbe Hairline deckend auf CANVAS (Matplotlib)
+HAIRLINE_STRONG = "#202020"
+DIVIDER_DARK = "rgba(255,255,255,0.2)"
+DIVIDER_DARK_SOLID = "#4d4d4d"          # deckend auf SURFACE_DARK
+
+BADGE_SUCCESS = "#2b9a66"
+RING_FOCUS = "rgba(59,130,246,0.5)"
+
+# Warme Glows nur als Atmosphäre (Hero-Band), nie als Schriftfarbe
+ORBS = (HERO_GLOW, HERO_PINK, PRIMARY, SURFACE_BONE)
 
 # --- Radien, Abstände (px) ---------------------------------------------
-RADIUS = dict(input=8, card=16, pill=999)
-SPACE = dict(xxs=4, xs=8, sm=12, base=16, md=20, lg=24, xl=32, xxl=48, section=96)
+RADIUS = dict(xs=4, sm=6, md=10, lg=16, full=9999)     # md = Karten, full = Pillen
+SPACE = dict(xxs=2, xs=4, sm=8, md=12, base=16, lg=24, xl=32, xxl=48, section=96)
 
 # --- Schriften: Kandidaten in Reihenfolge, danach Fallback --------------
-FONT_UI = ["Inter", "Inter Variable", "Helvetica Neue", "Helvetica", "Arial",
-           "SF Pro Text", ".AppleSystemUIFont", "Segoe UI Variable Text", "Segoe UI",
-           "DejaVu Sans"]
-FONT_DISPLAY = ["EB Garamond", "Waldenburg", "Georgia", "Times New Roman",
-                "Times", "DejaVu Serif"]
-FONT_MONO = ["SF Mono", "Menlo", "Cascadia Mono", "Consolas", "DejaVu Sans Mono"]
-DISPLAY_WEIGHT = 300          # Light
-DISPLAY_SPACING = 99          # Prozent; leicht enger wie die Vorlage
-UI_SPACING = 101              # Prozent; leicht geweitet
+FONT_DISPLAY = ["Bricolage Grotesque", "Helvetica Neue", "Helvetica", "Arial",
+                "DejaVu Sans"]
+FONT_UI = ["Geist", "Helvetica Neue", "Helvetica", "Arial", ".AppleSystemUIFont",
+           "Segoe UI", "DejaVu Sans"]
+FONT_MONO = ["JetBrains Mono", "SF Mono", "Menlo", "Consolas", "DejaVu Sans Mono"]
+DISPLAY_WEIGHT = 700
+UI_WEIGHTS = (400, 600)        # nie 500
+DISPLAY_SPACING = 97           # Prozent; negatives Tracking
+UI_SPACING = 100
+
+# Typo-Skala: Rolle -> (Schrift, Grösse px, Gewicht, Zeilenhöhe, Tracking em)
+TYPE = {
+    "display-xxl": ("display", 96, 700, 1.0, -0.03),
+    "display-xl": ("display", 72, 700, 1.0, -0.03),
+    "display-lg": ("display", 56, 700, 1.0, -0.02),
+    "display-md": ("display", 40, 700, 1.05, -0.02),
+    "display-sm": ("display", 32, 700, 1.1, -0.01),
+    "title-lg": ("ui", 24, 600, 1.25, -0.01),
+    "title-md": ("ui", 20, 600, 1.3, 0.0),
+    "title-sm": ("ui", 16, 600, 1.4, 0.0),
+    "body-lg": ("ui", 18, 400, 1.55, 0.0),
+    "body": ("ui", 16, 400, 1.5, 0.0),
+    "body-sm": ("ui", 14, 400, 1.5, 0.0),
+    "label": ("ui", 14, 600, 1.2, 0.0),
+    "code": ("mono", 14, 400, 1.5, 0.0),
+    "caption": ("ui", 12, 400, 1.4, 0.01),
+}
 
 # --- App-Paletten (Schlüssel wie bisher in lialkit_qt.T) ----------------
+# blue* heisst aus Alt-Zeiten so: es ist der Akzent (jetzt Orange).
 APP_LIGHT = dict(
-    bg=CANVAS, nav=CANVAS, card=SURFACE, text=INK, sec=BODY, ter=MUTED,
-    line=HAIRLINE, hair=HAIRLINE, fill=SURFACE_STRONG, fill2=CANVAS_SOFT,
-    seg=SURFACE, blue=INK_SOFT, blue_hi=INK, blue_soft=SURFACE_STRONG,
-    on_blue="#ffffff", green=SUCCESS, green_soft="#e7f5ec", red=ERROR,
-    red_soft="#fdecec", amber="#92600a", amber_soft="#fbf0dc", flash="#fbe9dc",
-    entry=SURFACE, line2=HAIRLINE_STRONG, shadow=1, dark=False)
+    bg=CANVAS, nav=CANVAS, card=SURFACE_CARD, text=INK, sec=BODY, ter=MUTE,
+    line=HAIRLINE_SOLID, hair=HAIRLINE_SOLID, fill=SURFACE_BONE, fill2=CANVAS,
+    seg=SURFACE_CARD, blue=PRIMARY, blue_hi=PRIMARY_DEEP, blue_soft=SURFACE_BONE,
+    on_blue=ON_DARK, green=BADGE_SUCCESS, green_soft="#e3f1ea", red=PRIMARY_DEEP,
+    red_soft="#fbe3dc", amber="#8a5a00", amber_soft="#f6ecd6", flash="#fbe0d6",
+    entry=SURFACE_CARD, line2=STONE, shadow=0, dark=False)
 
+# Dunkel: Seite surface-deep, Karten surface-dark, Text on-dark, Linien divider-dark.
 APP_DARK = dict(
-    bg=DARK, nav=DARK, card=DARK_ELEVATED, text="#ffffff", sec="#d6d3d1",
-    ter=MUTED_SOFT, line="#2e2a28", hair="#2e2a28", fill="#292524", fill2="#151211",
-    seg="#3a3532", blue="#ffffff", blue_hi="#e7e5e4", blue_soft="#292524",
-    on_blue=INK, green="#4ade80", green_soft="#10281a", red="#f87171",
-    red_soft="#331616", amber="#e0a93b", amber_soft="#33280f", flash="#3a2c20",
-    entry="#151211", line2="#44403c", shadow=0, dark=True)
+    bg=SURFACE_DEEP, nav=SURFACE_DEEP, card=SURFACE_DARK, text=ON_DARK, sec=STONE,
+    ter=ASH, line=DIVIDER_DARK_SOLID, hair="#333333", fill="#2a2a2a", fill2="#111111",
+    seg="#2a2a2a", blue=PRIMARY, blue_hi=HERO_GLOW, blue_soft="#2a2a2a",
+    on_blue=ON_DARK, green="#3dbf85", green_soft="#0f2a1e", red=HERO_GLOW,
+    red_soft="#3a1a12", amber="#e0a93b", amber_soft="#33280f", flash="#3a2016",
+    entry="#111111", line2=CHARCOAL, shadow=0, dark=True)
 
 # --- Zeichnungen (Matplotlib/Plotly) -----------------------------------
-# Mittlere Töne: tragen auf Weiss wie auf der dunklen Karte.
-PLOT_ACCENT = "#8a72c8"       # Original/Hervorhebung (Lavendel)
-PLOT_COLORS = [INK_SOFT, PLOT_ACCENT, "#5b8fc4", "#3fa58a", "#d98a52", "#c4708a"]
-PLOT_GRID = HAIRLINE
-PLOT_MUTED = "#8c857f"
+# Abbildungen: Original in Charcoal (Ash-Fläche), Bild in Orange. Sonst gilt:
+# Orange = das Hervorgehobene, Tinte = das Übrige, Ash gestrichelt = Hilfslinien.
+PLOT_BG = CANVAS
+PLOT_INK = INK
+PLOT_ACCENT = PRIMARY
+PLOT_ORIGINAL = CHARCOAL
+PLOT_MUTED = ASH
+PLOT_GRID = HAIRLINE_SOLID
+PLOT_COLORS = [INK, PRIMARY, CHARCOAL, HERO_GLOW, BODY, STONE]   # Ash bleibt den Hilfslinien
 
 # --- Animationen (Manim) -----------------------------------------------
-ANIM = dict(background=CANVAS, text=INK, muted=MUTED, accent="#8a72c8",
-            highlight="#e6dff0", pivot="#5b8fc4", good="#2f8f6f")
-ANIM_VECTORS = ["#5b8fc4", "#8a72c8", "#2f8f6f", "#d0703a"]
-ANIM_DARK = dict(background=DARK, text="#ffffff", muted=MUTED_SOFT, accent=LAVENDER,
-                 highlight="#2a2536", pivot=SKY, good=MINT)
-ANIM_VECTORS_DARK = [SKY, LAVENDER, MINT, PEACH]
+# Standard Creme: dieselbe Fläche wie App und Zeichnungen, Tinte 15:1, Orange 4:1.
+ANIM = dict(background=CANVAS, text=INK, muted=MUTE, accent=PRIMARY,
+            highlight=HERO_PINK, pivot=PRIMARY, good=BADGE_SUCCESS)
+ANIM_VECTORS = [INK, ASH, PRIMARY, CHARCOAL]          # Index 2 = Ergebnis
+ANIM_DARK = dict(background=SURFACE_DEEP, text=ON_DARK, muted=ASH, accent=HERO_GLOW,
+                 highlight="#3a2016", pivot=PRIMARY, good="#3dbf85")
+ANIM_VECTORS_DARK = [ON_DARK, ASH, HERO_GLOW, STONE]
+
+# --- Mitgelieferte Schriften --------------------------------------------
+FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 
 
-def refresh_mpl_fonts() -> bool:
-    """Matplotlib kennt frisch installierte Schriften erst nach Neuaufbau seines Caches (einmal pro Prozess)."""
+def font_files() -> list[Path]:
+    """Die mitgelieferten TTF-Dateien (Bricolage Grotesque, Geist, JetBrains Mono)."""
+    return sorted(FONT_DIR.glob("*.ttf"))
+
+
+def register_mpl_fonts() -> bool:
+    """Mitgelieferte Schriften bei Matplotlib anmelden (idempotent); True, wenn Geist bereitsteht."""
     try:
         import matplotlib.font_manager as fm
-        have = {f.name for f in fm.fontManager.ttflist}
-        if "Inter" not in have:
-            fm._load_fontmanager(try_read_cache=False)
-            have = {f.name for f in fm.fontManager.ttflist}
-        return "Inter" in have
+        have = {f.fname for f in fm.fontManager.ttflist}
+        for path in font_files():
+            if str(path) not in have:
+                fm.fontManager.addfont(str(path))
+        return any(f.name == "Geist" for f in fm.fontManager.ttflist)
     except Exception:
         return False
+
+
+def register_qt_fonts() -> list[str]:
+    """Mitgelieferte Schriften bei Qt anmelden (nach QApplication); gibt die Familien zurück."""
+    from PySide6.QtGui import QFontDatabase
+    families: list[str] = []
+    for path in font_files():
+        fid = QFontDatabase.addApplicationFont(str(path))
+        if fid >= 0:
+            families += QFontDatabase.applicationFontFamilies(fid)
+    return sorted(set(families))
