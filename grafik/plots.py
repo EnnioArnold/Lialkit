@@ -493,10 +493,11 @@ def plot_transformation(A, title: str = "", grid: int = 5):
                         color=D.STONE, linewidth=0.6, zorder=1)
         square = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
         pts = [apply(*p) if transform else p for p in square]
-        ax.fill([p[0] for p in pts], [p[1] for p in pts], color=RED,
-                alpha=0.12, linewidth=0, zorder=2)
-        ax.plot([p[0] for p in pts], [p[1] for p in pts], color=RED,
-                linewidth=2, zorder=3)
+        farbe = RED if transform else ORIGINAL       # Original Charcoal, Bild Orange
+        ax.fill([p[0] for p in pts], [p[1] for p in pts], color=RED if transform else D.STONE,
+                alpha=0.12 if transform else 0.4, linewidth=0, zorder=2)
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], color=farbe,
+                linewidth=2 if transform else 1.4, zorder=3)
         for i, base in enumerate(((1, 0), (0, 1))):
             tip = apply(*base) if transform else base
             ax.annotate("", xy=tip, xytext=(0, 0),
