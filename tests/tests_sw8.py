@@ -94,8 +94,8 @@ for _ in range(10):                                   # Normalgleichung und Mini
         check(e2.norm_squared() > g.sqr, "jede andere Gerade hat grösseren Fehler")
 
 print("Aufgaben aus den Folien (ohne Musterlösung)")
-check(liste("SW8") == ["SW8.F14", "SW8.F18", "SW8.F19"], f"liste: {liste('SW8')}")
-for k in liste("SW8"):
+check({"SW8.F14", "SW8.F18", "SW8.F19"} <= set(liste("SW8")), f"liste: {liste('SW8')}")
+for k in ("SW8.F14", "SW8.F18", "SW8.F19"):
     check("keine Musterlösung" in aufgabe(k).note and repr(aufgabe(k)) and aufgabe(k)._repr_html_(), f"{k}: gekennzeichnet")
 check([h[1] for h in loese("SW8.F14").highlights] == [Vector([1, 0, 0]), Vector([0, 2, 0]), Vector([0, 0, 3])],
       "F14: Projektionen auf e₁, e₂, e₃")

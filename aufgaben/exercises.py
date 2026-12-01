@@ -265,8 +265,8 @@ for _k in [k for k in EXERCISES if k.startswith("SW5.")]:
 # SW8.1a …, SW9.1a …); diese Folienfragen deckt die Musterlösung nicht ab,
 # die Zahlen der Folien und der Nachmittags-Notizen dienen als Kontrolle.
 
-_FOLIE = ("Frage aus den Folien (nicht auf dem Übungsblatt); die Musterlösung deckt sie "
-          "nicht ab, loese() rechnet sie.")
+_FOLIE = ("Frage aus den Folien, nicht auf dem Übungsblatt: dafür keine Musterlösung "
+          "vorhanden, loese() rechnet sie.")
 
 _add(Exercise(
     "SW7.F23", "SW7", "Drehung um ein beliebiges Zentrum",

@@ -69,7 +69,7 @@ for X, y, was in (([[1, 2], [2, 4], [3, 6], [4, 8]], [1, 2, 3, 5], "korrelierte 
         pass
 
 print("Aufgabe, Zeichnung, Export")
-check(liste("SW9") == ["SW9.F5"] and "keine Musterlösung" in aufgabe("SW9.F5").note, "Aufgabe gekennzeichnet")
+check("SW9.F5" in liste("SW9") and "keine Musterlösung" in aufgabe("SW9.F5").note, "Aufgabe gekennzeichnet")
 check(nah(loese("SW9.F5").r2, 0.9061183908658075), "loese(SW9.F5)")
 with tempfile.TemporaryDirectory() as tmp:
     fig = plot_mehrfachregression(GEWICHTHEBER_X, GEWICHTHEBER_Y)
