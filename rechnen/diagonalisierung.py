@@ -242,7 +242,8 @@ def positiv_definit(A, decimal: bool = False) -> PositivDefinitResult:
                 elim.append(f"R{i + 1} ← R{i + 1} {'−' if f > 0 else '+'} {fmt(abs(f))}·R{k + 1}")
             U[i] = [a - f * b for a, b in zip(U[i], U[k])]
     vollstaendig = len(quadrate) == n
-    ergaenzt = _summe(quadrate) if vollstaendig else "nicht ergänzbar (Pivot 0)"
+    rest_null = all(v == 0 for r in U[len(quadrate):] for v in r[len(quadrate):])
+    ergaenzt = _summe(quadrate) if (vollstaendig or rest_null) else "nicht ergänzbar (Pivot 0)"
     minoren = [det(Matrix([r[:k] for r in A.rows[:k]])).value for k in range(1, n + 1)]
     ew = _eigenwerte(A)
     if all(float(l) > _TOL for l in ew):
