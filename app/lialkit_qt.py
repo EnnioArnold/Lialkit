@@ -72,8 +72,7 @@ from lialkit import design as D
 # Abspieler auf das GIF zurück — sichtbar schlechter, weil ein GIF nur 256
 # Farben kennt, aber besser als gar keine Animation.
 try:
-    from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer  # noqa: F401
-    from PySide6.QtMultimediaWidgets import QVideoWidget
+    from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink  # noqa: F401
     HAS_VIDEO = True
     VIDEO_IMPORT_ERROR = ""
 except Exception as _exc:                                    # pragma: no cover
@@ -4385,13 +4384,7 @@ class MoviePlayer(QWidget):
             f"background: {T['fill2']}; border-radius: 12px;")
         self.stage.addWidget(self.screen)
 
-        self.video = None
-        if HAS_VIDEO:
-            self.video = QVideoWidget()
-            self.video.setAspectRatioMode(Qt.KeepAspectRatio)
-            self.video.setAutoFillBackground(True)
-            self._paint_video_background()
-            self.stage.addWidget(self.video)
+        self.sink = None
 
         controls = QHBoxLayout()
         controls.setSpacing(8)
@@ -4427,25 +4420,35 @@ class MoviePlayer(QWidget):
         self.audio = QAudioOutput(self)
         self.audio.setMuted(True)
         player.setAudioOutput(self.audio)
-        player.setVideoOutput(self.video)
+        # Bilder selbst ins Label zeichnen: QVideoWidget bleibt auf macOS in
+        # Scroll-Ansichten mit Verlaufshintergrund leer.
+        self.sink = QVideoSink(self)
+        self.sink.videoFrameChanged.connect(self._frame)
+        player.setVideoSink(self.sink)
         player.setLoops(QMediaPlayer.Infinite)
         player.errorOccurred.connect(self._video_failed)
-        player.videoSink().videoSizeChanged.connect(self._video_size)
         player.setSource(QUrl.fromLocalFile(path))
         self.player = player
         self.path = path
-        self.stage.setCurrentWidget(self.video)
+        self.stage.setCurrentWidget(self.screen)
         self.rescale()
         player.play()
         self.btn_play.setText("Pause")
 
-    def _video_size(self, *_):
-        """Echtes Seitenverhältnis übernehmen, sonst stehen Balken am Rand."""
-        # videoSizeChanged() trägt in Qt 6 kein Argument: Grösse vom Sink lesen.
-        size = self.player.videoSink().videoSize() if self.player else QSize()
-        if size.isValid() and size.width() > 0:
-            self.aspect = size.height() / size.width()
+    def _frame(self, frame):
+        """Ein Videobild übernehmen; das Seitenverhältnis kommt vom Bild selbst."""
+        img = frame.toImage()
+        if img.isNull() or img.width() == 0:
+            return
+        aspect = img.height() / img.width()
+        if abs(aspect - self.aspect) > 1e-3:
+            self.aspect = aspect
             self.rescale()
+        dpr = self.devicePixelRatioF()
+        pix = QPixmap.fromImage(img).scaledToWidth(
+            max(1, int(self.screen.width() * dpr)), Qt.SmoothTransformation)
+        pix.setDevicePixelRatio(dpr)
+        self.screen.setPixmap(pix)
 
     def _video_failed(self, _error, text: str):
         """Fällt auf das GIF neben dem Video zurück, wenn es eines gibt."""
@@ -4457,13 +4460,6 @@ class MoviePlayer(QWidget):
             return
         self.stage.setCurrentWidget(self.screen)
         self.screen.setText(f"Die Animation lässt sich nicht abspielen: {text}")
-
-    def _paint_video_background(self):
-        if self.video is None:
-            return
-        pal = self.video.palette()
-        pal.setColor(self.video.backgroundRole(), QColor(T["fill2"]))
-        self.video.setPalette(pal)
 
     # -- GIF --------------------------------------------------------------
 
@@ -4561,7 +4557,7 @@ class MoviePlayer(QWidget):
             except (RuntimeError, TypeError):
                 pass
             self.player.stop()
-            self.player.setVideoOutput(None)
+            self.player.setVideoSink(None)
             self.player.deleteLater()
             self.player = None
         if self.audio is not None:
@@ -4584,7 +4580,6 @@ class MoviePlayer(QWidget):
     def restyle(self):
         self.screen.setStyleSheet(
             f"background: {T['fill2']}; border-radius: 12px;")
-        self._paint_video_background()
 
 
 # ==========================================================================
