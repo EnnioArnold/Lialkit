@@ -1270,3 +1270,32 @@ if __name__ == "__main__":
         sys.path.insert(0, str(_here.parent))
         sys.exit(importlib.import_module(_here.name + ".grafik.anim")._demo(sys.argv[1:]))
     sys.exit(_demo(sys.argv[1:]))
+
+
+# --------------------------------------------------------------------------
+# SW 12: Singulärwertzerlegung (Szene in anim_svd.py)
+# --------------------------------------------------------------------------
+
+def job_from_svd(A, note: str = "", *, theme: Theme | None = None, quality: str = "low",
+                 fmt: str = "mp4", title: str = "") -> AnimationJob:
+    """Auftrag für die Szene 'svd' (Folie 11): Kreis → Vᵀ → Σ → U → Ellipse, A ist 2×2."""
+    from ..rechnen.svd import singulaerwertzerlegung
+    r = singulaerwertzerlegung(A)
+    if (r.m, r.n) != (2, 2):
+        raise ValueError("Animiert wird eine 2×2-Matrix (Abbildung der Ebene).")
+    spalte = lambda M, j: [float(M[i][j]) for i in range(2)]   # noqa: E731
+    return AnimationJob(
+        matrix=[[float(x) for x in row] for row in r.A.rows],
+        vectors=[spalte(r.V, 0), spalte(r.V, 1), spalte(r.U, 0), spalte(r.U, 1),
+                 [float(x) for x in r.sigma]],
+        vector_note=note, scene="svd", title=title, theme=theme or Theme(),
+        quality=quality, fmt=fmt)
+
+
+def _build_svd_scenes():
+    from .anim_svd import build
+    return build()
+
+
+SCENE_NAMES["svd"] = "SVDScene"
+_BUILDERS["svd"] = "_build_svd_scenes"
