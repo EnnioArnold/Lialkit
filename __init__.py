@@ -24,6 +24,8 @@ Kurzübersicht
     drehung_um_zentrum(90, (2, 3))   # homogene Koordinaten (SW 7)
     regression([(0, 6), (1, 0), (2, 0)])   # Regressionsgerade (SW 8)
     mehrfachregression(X, y)    # mehrere Einflussgrössen, P, Q, R² (SW 9)
+    eigenwerte([[2, 1], [1, 2]])          # λ1 = 3, λ2 = 1 mit Eigenvektoren (SW 10)
+    spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (SW 10)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -82,6 +84,11 @@ from .rechnen.multiple_regression import (GEWICHTHEBER_X, GEWICHTHEBER_Y,
                                           residualmatrix, zentriermatrix)
 from .grafik.plots_projektion import (plot_mehrfachregression, plot_regression,
                                       plot_skalarprodukt)
+from .rechnen.eigen import (CharPolyResult, EigenResult, EigenschaftenResult, SpektralResult,
+                            charakteristisches_polynom, eigenwert_eigenschaften, eigenwerte,
+                            spektralzerlegung)
+from .grafik.plots_eigen import (plot_eigen, plot_eigen_3d, plot_projektion_reflexion,
+                                 plot_spektralzerlegung)
 
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -97,6 +104,7 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("regression", "rechnen.regression"),
                       ("multiple_regression", "rechnen.multiple_regression"),
                       ("plots_projektion", "grafik.plots_projektion"),
+                      ("eigen", "rechnen.eigen"), ("plots_eigen", "grafik.plots_eigen"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
                       ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -149,6 +157,10 @@ __all__ = [
     # Multiple lineare Regression (SW 9)
     "mehrfachregression", "residualmatrix", "zentriermatrix", "MehrfachRegressionResult",
     "GEWICHTHEBER_X", "GEWICHTHEBER_Y",
+    # Eigenwerte, Eigenvektoren, Spektralzerlegung (SW 10)
+    "eigenwerte", "charakteristisches_polynom", "eigenwert_eigenschaften", "spektralzerlegung",
+    "EigenResult", "CharPolyResult", "EigenschaftenResult", "SpektralResult",
+    "plot_eigen", "plot_eigen_3d", "plot_spektralzerlegung", "plot_projektion_reflexion",
     # Zeichnen
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
@@ -178,11 +190,14 @@ def info() -> str:
         "  pruefe_orthogonal, drehung_um_zentrum, drehung_3d, verschiebung_3d (SW 7)",
         "  regression, kleinste_quadrate, projektionsmatrix (SW 8: Regression, Projektion)",
         "  mehrfachregression, zentriermatrix, residualmatrix (SW 9: multiple Regression, R²)",
+        "  eigenwerte, charakteristisches_polynom, eigenwert_eigenschaften (SW 10)",
+        "  spektralzerlegung (SW 10: A = VΛVᵀ = Σ λi xi xiᵀ)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
         "  plot_abbildung, plot_basiswechsel, plot_rotationsreihe",
         "  plot_skalarprodukt (SW 7), plot_regression (SW 8), plot_mehrfachregression (SW 9)",
+        "  plot_eigen, plot_eigen_3d, plot_spektralzerlegung, plot_projektion_reflexion (SW 10)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
