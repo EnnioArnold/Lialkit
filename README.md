@@ -5,7 +5,7 @@ I.BA_LIAL_MM.20 der HSLU. Deckt die Semesterwochen 1 bis 9 ab: Gauss, LR-Zerlegu
 Inverse und Determinante, Vektorrechnung, lineare Abbildungen (SW5 und SW6),
 Skalarprodukt, orthogonale Abbildungen und homogene Koordinaten (SW7) sowie
 lineare Regression mit orthogonaler Projektion (SW8) und multiple lineare
-Regression mit Bestimmtheitsmass (SW9).
+Regression mit Bestimmtheitsmass (SW9). Dazu Diagonalisierung und Spektralsatz (SW11).
 
 ## Installieren
 
@@ -40,8 +40,9 @@ nicht auseinanderlaufen.
 app/        das Fenster (lialkit_qt.py)
 rechnen/    Rechenkern: core, render, solving, factor, inverse, determinant,
             vectors und abbildung (SW5/6), skalarprodukt und homogen_3d (SW7),
-            regression (SW8), multiple_regression (SW9)
-grafik/     Zeichnungen (plots, plots_abbildung, plots_projektion) und Animationen (anim)
+            regression (SW8), multiple_regression (SW9), diagonalisierung (SW11)
+grafik/     Zeichnungen (plots, plots_abbildung, plots_projektion, plots_diagonalisierung)
+            und Animationen (anim, anim_diagonalisierung)
 aufgaben/   Übungsaufgaben (exercises) und Vorlage zum Selbstprüfen (uebung)
 docs/       Architektur-Diagramm
 tests/      ein Testskript je Modul
@@ -141,6 +142,39 @@ Zeichnung. Auf Folie 23 steht kein Drehwinkel; SW7.F23 nimmt 90°. In den Notize
 zu SW8 steht »aᵀb transponiert anschauen«: das Skalarprodukt aᵀb ist in
 `skalarprodukt` und in der Projektion (Folie 13) umgesetzt.
 
+## Diagonalisierung, Spektralsatz (SW11)
+
+```python
+r = lk.positiv_definit([[1, -2], [-2, 6]])   # Aufgabe 2
+r.pivots, r.oben_links_determinanten     # [1, 2], [1, 2]
+r.eigenwerte, r.art                      # λ₁ + λ₂ = 7, λ₁λ₂ = 2; 'positiv definit'
+r.quadratisch_ergaenzt                   # '(x₁ − 2x₂)² + 2x₂²'
+r.form([-2, 1])                          # xᵀAx an einer Stelle
+d = lk.diagonalisieren([[2, 1], [6, 1]]) # Aufgabe 3: λ₁ = 4, λ₂ = −1
+d.V, d.Lambda, d.V_inv, d.V_normiert     # A = VΛV⁻¹, Λ = V⁻¹AV (Folie 12)
+lk.diagonalisieren([[2, 1], [0, 2]]).J   # Jordan-Form, M = I (Folie 15)
+lk.aehnlich(A, B)                        # B = M⁻¹AM, M = M_A M_B⁻¹ (Folien 17/18)
+lk.potenz([[5, 1], [0, 4]], 3).formel    # [['5^k', '5^k − 4^k'], ['0', '4^k']] (Aufgabe 7)
+lk.potenz(lk.FIBONACCI_A, 100, [1, 0])   # u₁₀₀ = [F₁₀₁, F₁₀₀], c = V⁻¹u₀ (Folien 23 bis 25)
+lk.markov(lk.PAGERANK_A, [1, 0, 0, 0])   # x₂₀ und x∞ = [12, 4, 9, 6]/31 (Folien 26/27)
+lk.matrixprodukt_drei_arten(A, B)        # Aufgabe 8: elementweise, zeilenweise, Rang 1
+lk.plot_quadratische_form(A)             # xᵀAx = 1: Ellipse/Hyperbel mit Hauptachsen
+lk.plot_quadratische_form_3d(A1, A2)     # Schüssel/Sattel; 3×3: Ellipsoid
+lk.plot_potenzfolge(A, u0), lk.plot_diagonalisierung(A)   # Aᵏu₀, Basiswechsel-Gitter
+```
+
+Notation wie auf den Folien: V (Eigenvektoren als Spalten), Λ, M und J für die
+Jordan-Form, Eigenwerte absteigend λ₁ ≥ λ₂. Eigenvektoren bleiben ganzzahlig
+(x₁ = [1, 2]ᵀ); die normierte Form der Lösungen (1/√5·[1, 2]ᵀ) steht im Rechenweg
+und in `V_normiert`. Irrationale Eigenwerte (Fibonacci) rechnet das Kit dezimal,
+Aᵏ selbst bleibt exakt. Die Manim-Szene `diag` (`anim.job_from_diagonalisierung(A)`)
+zeigt V⁻¹ → Λ → V am Gitter der Eigenbasis.
+
+**Offen (TODO):** Die Eigenwertrechnung ist vorübergehend in `diagonalisierung.py`
+dupliziert und soll nach dem Merge von SW10 auf `rechnen/eigen.py` umgestellt werden.
+Jordan-Blöcke grösser als 2 × 2 werden nicht berechnet. Lösung 4 nennt den
+Drehwinkel −1.290 ≡ −68.162°; arctan(−4/3) ist aber −53.13° (im Rechenweg vermerkt).
+
 ## Genauigkeit
 
 Gerechnet wird exakt mit Brüchen. `1/3` bleibt `1/3` und wird nie zu
@@ -174,6 +208,9 @@ Auch SW9 hat nur Folien und stellt keine Frage. Das Beispiel der Gewichtheber
 (Folien 5 bis 21) ist als SW9.F5 aufgenommen und im Hinweis als »keine
 Musterlösung« gekennzeichnet; die Teilaufgaben (b̂, P, Q, SQT, SQR, R²) sind aus
 dem Beispiel abgeleitet, die Zahlen der Folien dienen als Kontrolle.
+
+SW11 hat ein Blatt mit Musterlösung: SW11.1a/b, SW11.2 bis SW11.8. Dazu die
+Beispiele der Folien als SW11.F9, F10, F15, F18a/b, F22, F23, F25 und F26.
 
 **Eine Aufgabe ist bewusst offen gelassen:** SW3 Aufgabe 3 verlangt, dass
 du den LR-Algorithmus selbst programmierst. Dafür gibt es ein Gerüst mit
@@ -307,6 +344,12 @@ worden: Determinanten und Inversen der Aufgaben 1 und 2, einschliesslich
 der beiden singulären Matrizen. Die LR-Zerlegungen aus SW3 sind über
 `L · R = P · A` und `A · x = b` nachgerechnet.
 
+SW11: Lösungen 1 bis 8 (ac − b² = −3; Pivots und Determinanten 1, 2;
+(x₁ − 2x₂)² + 2x₂²; λ = 4, −1 mit x = [1, 2]ᵀ, [1, −3]ᵀ; λ² − 6/5λ + 1;
+M = [0 1; −1 0]; Aᵏ = [5ᵏ, 5ᵏ − 4ᵏ; 0, 4ᵏ]; AB = [2 4; 4 11]), Folie 5 (λ = 8, 2),
+Folie 22 (A¹⁰⁰, exakt wie Notizen S. 15), Folie 24 (F₁₀₀ ≈ 3.54 · 10²⁰), Folie 25
+(c₁ = c₂ = 1/3) und Folie 27 (x₂₀ = [0.38709, 0.12903, 0.29032, 0.19355], err).
+
 ## Design
 
 Alle Farben, Radien, Abstände und Schriften stehen in `design.py` (eine Stelle);
@@ -329,7 +372,7 @@ mit ElevenLabs.
 ## Tests
 
 ```bash
-python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
+python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, diagonalisierung, core, gauss, factor, inverse,
 python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app
 python3 tests/tests_eigen.py        # SW10: Eigenwerte, Spektralzerlegung, Zeichnungen
 ```

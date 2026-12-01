@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 Die Übungsaufgaben aus den Semesterwochen 1 bis 10.
+Die Übungsaufgaben aus den Semesterwochen 1 bis 9 und 11.
 
 Die Aufgaben stehen hier als Daten, nicht als fertige Antworten. Du holst
 dir eine Aufgabe, rechnest selbst und vergleichst — das ist der Zweck.
@@ -365,6 +366,103 @@ _add(Exercise(
     "Eigenwert versehentlich »λ1 = 3«, gemeint ist λ2 = 4."))
 
 
+# -- Semesterwoche 11: Diagonalisierung, Spektralsatz ---------------------------
+# Übungsblatt mit Musterlösung (Aufgaben 1 bis 8) und die Beispiele der Folien
+# (Schlüssel SW11.F<folie>, ohne Musterlösung, Kontrolle über die Zahlen der Folien).
+
+_add(Exercise(
+    "SW11.1a", "SW11", "Positiv definit? A₁",
+    "Mit a > 0 und ac − b² > 0 prüfen, ob A₁ positiv definit ist.",
+    {"A": _m([[1, 2], [2, 1]])}, "positiv_definit",
+    "Lösung 1: ac − b² = 1 · 1 − 2² = −3 < 0, also nicht positiv definit."))
+_add(Exercise(
+    "SW11.1b", "SW11", "Positiv definit? A₂",
+    "Mit a > 0 und ac − b² > 0 prüfen, ob A₂ positiv definit ist.",
+    {"A": _m([[1, -2], [-2, 6]])}, "positiv_definit", "Lösung 1: A₂ ist positiv definit."))
+_add(Exercise(
+    "SW11.2", "SW11", "Nochmals positiv definite Matrizen",
+    "Zeigen, dass Pivots, oben-links Determinanten, Eigenwerte und xᵀAx positiv sind.",
+    {"A": _m([[1, -2], [-2, 6]])}, "positiv_definit",
+    "Lösung 2: Pivots 1, 2; Determinanten 1, 2; λ₁ + λ₂ = 7, λ₁λ₂ = 2; "
+    "xᵀAx = (x₁ − 2x₂)² + 2x₂²."))
+_add(Exercise(
+    "SW11.3", "SW11", "Eigenwerte und Eigenvektoren beliebiger Matrizen",
+    "Eigenwerte und Eigenvektoren berechnen und A = VΛV⁻¹ angeben.",
+    {"A": _m([[2, 1], [6, 1]])}, "diagonalisieren",
+    "Lösung 3: λ₁ = 4, λ₂ = −1, x₁ = 1/√5·[1, 2]ᵀ, x₂ = 1/√10·[1, −3]ᵀ."))
+_add(Exercise(
+    "SW11.4", "SW11", "Nicht reelle Eigenwerte und Eigenvektoren",
+    "Zeigen, dass die charakteristische Gleichung keine reellen Lösungen hat. "
+    "Hat diese orthogonale Matrix keine Eigenvektoren?",
+    {"A": _m([["3/5", "4/5"], ["-4/5", "3/5"]])}, "diagonalisieren",
+    "Lösung 4: λ² − 6/5λ + 1 = 0, λ₁,₂ = 3/5 ± 4/5·√−1; keine reellen Eigenvektoren, "
+    "weil A eine Drehung ist. Das Blatt nennt A »symmetrisch«, A ist aber orthogonal. "
+    "TODO: Der Drehwinkel der Lösung (−1.290 ≡ −68.162°) passt nicht zu arctan(−4/3) = −53.13°."))
+_add(Exercise(
+    "SW11.5", "SW11", "Ähnliche Matrizen",
+    "Zeigen, dass A und B ähnlich sind, und M mit B = M⁻¹AM finden.",
+    {"A": _m([[1, 1], [1, 1]]), "B": _m([[1, -1], [-1, 1]]), "M": _m([[0, 1], [-1, 0]])},
+    "aehnlich", "Lösung 5: M = [0 1; −1 0], denn MB = AM. M ist nicht eindeutig."))
+_add(Exercise(
+    "SW11.6", "SW11", "Nochmals ähnliche Matrizen",
+    "B = F⁻¹AF und C = G⁻¹BG: sind A und C ähnlich? M mit C = M⁻¹AM bestimmen; "
+    "wie hängen Eigenwerte und Eigenvektoren zusammen?",
+    {}, "aehnlich_kette", "Lösung 6: M = FG."))
+_add(Exercise(
+    "SW11.7", "SW11", "Potenzen von Matrizen",
+    "A diagonalisieren und VΛᵏV⁻¹ berechnen, um Aᵏ = [5ᵏ, 5ᵏ − 4ᵏ; 0, 4ᵏ] zu zeigen.",
+    {"A": _m([[5, 1], [0, 4]]), "k": 3}, "potenz",
+    "Lösung 7: λ₁ = 5, λ₂ = 4, x₁ = [1, 0]ᵀ, x₂ = [1, −1]ᵀ. Das Blatt schreibt »Diagonalisieren "
+    "Sie B«, gemeint ist A. k = 3 nur zur Probe; die Formel gilt für alle k."))
+_add(Exercise(
+    "SW11.8", "SW11", "Appendix: Matrixmultiplikation auf drei Arten",
+    "AB elementweise, zeilenweise und als Summe von Rang-1-Matrizen berechnen.",
+    {"A": _m([[1, 0], [2, 1]]), "B": _m([[2, 4], [0, 3]])}, "matrixprodukt",
+    "Lösung 8: AB = [2 4; 4 11]."))
+_add(Exercise(
+    "SW11.F9", "SW11", "Eigenwerte von [1 2; 2 4], positiv definit?",
+    "Eigenwerte berechnen; ist die Matrix positiv definit?",
+    {"A": _m([[1, 2], [2, 4]])}, "positiv_definit",
+    "Folie 8: xᵀAx = (x₁ + 2x₂)² ≥ 0, für x = [−2, 1]ᵀ gleich 0. " + _FOLIE))
+_add(Exercise(
+    "SW11.F10", "SW11", "AᵀA ist positiv definit (Link zur linearen Regression)",
+    "Kontrollieren, dass AᵀA symmetrisch und positiv definit ist.",
+    {"A": _m([[1, 1], [1, 2], [1, 2]])}, "ata_positiv_definit", _FOLIE))
+_add(Exercise(
+    "SW11.F15", "SW11", "Jordan-Form von [2 1; 0 2]",
+    "Warum lässt sich A nicht diagonalisieren? Jordan-Form A = I⁻¹JI.",
+    {"A": _m([[2, 1], [0, 2]])}, "diagonalisieren", "Folie 15: M = I. " + _FOLIE))
+_add(Exercise(
+    "SW11.F18a", "SW11", "Ähnliche Matrizen mit λ₁ = 4, λ₂ = 2",
+    "Zeigen, dass [2 3; 0 4] und [0 2; −4 6] ähnlich sind.",
+    {"A": _m([[2, 3], [0, 4]]), "B": _m([[0, 2], [-4, 6]])}, "aehnlich", _FOLIE))
+_add(Exercise(
+    "SW11.F18b", "SW11", "Ähnliche Jordan-Matrizen",
+    "Zeigen, dass [2 1; 0 2] und [0 2; −2 4] ähnlich sind.",
+    {"A": _m([[2, 1], [0, 2]]), "B": _m([[0, 2], [-2, 4]])}, "aehnlich", _FOLIE))
+_add(Exercise(
+    "SW11.F22", "SW11", "Die 100. Potenz von [1 0; −1 2]",
+    "A¹⁰⁰ = VΛ¹⁰⁰V⁻¹ berechnen.",
+    {"A": _m([[1, 0], [-1, 2]]), "k": 100}, "potenz",
+    "Folie 22: A¹⁰⁰ ≈ 2¹⁰⁰·[0 0; −1 1]; exakt [1 0; 1 − 2¹⁰⁰, 2¹⁰⁰] (Notizen S. 15). " + _FOLIE))
+_add(Exercise(
+    "SW11.F23", "SW11", "Fibonacci-Zahlen",
+    "uₖ₊₁ = Auₖ mit u₀ = [F₁, F₀]ᵀ = [1, 0]ᵀ: u₁₀₀ = [F₁₀₁, F₁₀₀]ᵀ berechnen.",
+    {"A": _m([[1, 1], [1, 0]]), "k": 100, "u0": Vector([1, 0])}, "potenz",
+    "Folie 24: F₁₀₀ ≈ 3.54 · 10²⁰. " + _FOLIE))
+_add(Exercise(
+    "SW11.F25", "SW11", "Aᵏu₀ für Fₖ₊₂ = Fₖ₊₁ + 2Fₖ",
+    "Von u₀ = [1, 0]ᵀ starten und Aᵏu₀ berechnen.",
+    {"A": _m([[1, 2], [1, 0]]), "k": 5, "u0": Vector([1, 0])}, "potenz",
+    "Folie 25: c₁ = c₂ = 1/3, Fₖ = (2ᵏ − (−1)ᵏ)/3. k = 5 zur Probe. " + _FOLIE))
+_add(Exercise(
+    "SW11.F26", "SW11", "Google-Pagerank (Markov-Matrix)",
+    "xₖ₊₁ = Axₖ iterieren und den stationären Vektor zum Eigenwert 1 bestimmen.",
+    {"A": _m([[0, 0, 1, "1/2"], ["1/3", 0, 0, 0], ["1/3", "1/2", 0, "1/2"], ["1/3", "1/2", 0, 0]]),
+     "x0": Vector([1, 0, 0, 0]), "schritte": 20}, "markov",
+    "Folie 27: x₂₀ = [0.38709, 0.12903, 0.29032, 0.19355]ᵀ. " + _FOLIE))
+
+
 # ==========================================================================
 # Zugriff
 # ==========================================================================
@@ -492,7 +590,42 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
             "Tests steht in lialkit.uebung — ruf dort pruefe_lr(deine_funktion) "
             "auf.")
 
+    if ex.method in ("positiv_definit", "ata_positiv_definit", "diagonalisieren", "aehnlich",
+                     "aehnlich_kette", "potenz", "markov", "matrixprodukt"):
+        return _sw11(ex, decimal)
+
     raise ValueError(f"Für '{ex.method}' gibt es noch keinen Rechenweg")
+
+
+def _sw11(ex: Exercise, decimal: bool):
+    """SW 11: Diagonalisierung, positiv definit, ähnlich, Potenzen, Markov."""
+    from ..rechnen import diagonalisierung as dg
+    from ..rechnen.render import Result, Step
+    d = ex.data
+    if ex.method == "positiv_definit":
+        return dg.positiv_definit(d["A"], decimal)
+    if ex.method == "ata_positiv_definit":
+        out = dg.positiv_definit(d["A"].T @ d["A"], decimal)
+        out.steps.insert(0, Step("AᵀA bilden", items=[("A", d["A"]), ("A^T A", d["A"].T @ d["A"])],
+                                 note="A hat linear unabhängige Spalten, also ist AᵀA symmetrisch "
+                                      "und positiv definit (Folie 10)."))
+        return out
+    if ex.method == "diagonalisieren":
+        return dg.diagonalisieren(d["A"], decimal)
+    if ex.method == "aehnlich":
+        return dg.aehnlich(d["A"], d["B"], d.get("M"), decimal)
+    if ex.method == "potenz":
+        return dg.potenz(d["A"], d["k"], d.get("u0"), decimal)
+    if ex.method == "markov":
+        return dg.markov(d["A"], d["x0"], d["schritte"])
+    if ex.method == "matrixprodukt":
+        return dg.matrixprodukt_drei_arten(d["A"], d["B"], decimal)
+    out = Result(decimal)                                  # aehnlich_kette: nur Umformung (Lösung 6)
+    out.title, out.summary = ex.title, "Ja: C = M⁻¹AM mit M = FG."
+    out.steps = [Step("Einsetzen", detail=r"C = G^{-1}BG = G^{-1}F^{-1}AFG = (FG)^{-1}A(FG) = M^{-1}AM"),
+                 Step("Folgerung", note="A und C sind ähnlich und haben dieselben Eigenwerte; ist x ein "
+                                        "Eigenvektor von C, dann ist Mx ein Eigenvektor von A (Folie 17).")]
+    return out
 
 
 def _det_property(ex: Exercise, decimal: bool):

@@ -26,6 +26,9 @@ Kurzübersicht
     mehrfachregression(X, y)    # mehrere Einflussgrössen, P, Q, R² (SW 9)
     eigenwerte([[2, 1], [1, 2]])          # λ1 = 3, λ2 = 1 mit Eigenvektoren (SW 10)
     spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (SW 10)
+    positiv_definit(A)          # Pivots, Determinanten, Eigenwerte, xᵀAx (SW 11)
+    diagonalisieren(A)          # A = VΛV⁻¹, sonst Jordan-Form (SW 11)
+    potenz(A, 100)              # Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀ (SW 11)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -89,6 +92,13 @@ from .rechnen.eigen import (CharPolyResult, EigenResult, EigenschaftenResult, Sp
                             spektralzerlegung)
 from .grafik.plots_eigen import (plot_eigen, plot_eigen_3d, plot_projektion_reflexion,
                                  plot_spektralzerlegung)
+from .rechnen.diagonalisierung import (FIBONACCI_A, PAGERANK_A, AehnlichResult,
+                                       DiagonalisierungResult, MarkovResult,
+                                       PositivDefinitResult, PotenzResult, aehnlich,
+                                       diagonalisieren, markov, matrixprodukt_drei_arten,
+                                       positiv_definit, potenz, quadratische_form)
+from .grafik.plots_diagonalisierung import (plot_diagonalisierung, plot_potenzfolge,
+                                            plot_quadratische_form, plot_quadratische_form_3d)
 
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -103,6 +113,8 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("homogen_3d", "rechnen.homogen_3d"),
                       ("regression", "rechnen.regression"),
                       ("multiple_regression", "rechnen.multiple_regression"),
+                      ("diagonalisierung", "rechnen.diagonalisierung"),
+                      ("plots_diagonalisierung", "grafik.plots_diagonalisierung"),
                       ("plots_projektion", "grafik.plots_projektion"),
                       ("eigen", "rechnen.eigen"), ("plots_eigen", "grafik.plots_eigen"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
@@ -161,6 +173,12 @@ __all__ = [
     "eigenwerte", "charakteristisches_polynom", "eigenwert_eigenschaften", "spektralzerlegung",
     "EigenResult", "CharPolyResult", "EigenschaftenResult", "SpektralResult",
     "plot_eigen", "plot_eigen_3d", "plot_spektralzerlegung", "plot_projektion_reflexion",
+    # Diagonalisierung, Spektralsatz (SW 11)
+    "positiv_definit", "quadratische_form", "diagonalisieren", "aehnlich", "potenz", "markov",
+    "matrixprodukt_drei_arten", "PositivDefinitResult", "DiagonalisierungResult",
+    "AehnlichResult", "PotenzResult", "MarkovResult", "FIBONACCI_A", "PAGERANK_A",
+    "plot_quadratische_form", "plot_quadratische_form_3d", "plot_potenzfolge",
+    "plot_diagonalisierung",
     # Zeichnen
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
@@ -192,12 +210,15 @@ def info() -> str:
         "  mehrfachregression, zentriermatrix, residualmatrix (SW 9: multiple Regression, R²)",
         "  eigenwerte, charakteristisches_polynom, eigenwert_eigenschaften (SW 10)",
         "  spektralzerlegung (SW 10: A = VΛVᵀ = Σ λi xi xiᵀ)",
+        "  positiv_definit, quadratische_form, diagonalisieren, aehnlich, potenz, markov,",
+        "  matrixprodukt_drei_arten (SW 11: Diagonalisierung, Jordan-Form, Aᵏ, Markov)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
         "  plot_abbildung, plot_basiswechsel, plot_rotationsreihe",
         "  plot_skalarprodukt (SW 7), plot_regression (SW 8), plot_mehrfachregression (SW 9)",
         "  plot_eigen, plot_eigen_3d, plot_spektralzerlegung, plot_projektion_reflexion (SW 10)",
+        "  plot_quadratische_form(_3d), plot_potenzfolge, plot_diagonalisierung (SW 11)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
