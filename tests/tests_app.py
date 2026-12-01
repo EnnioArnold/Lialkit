@@ -49,7 +49,7 @@ def test_main_window():
         w.deleteLater()
 
 
-SHOTS = "/tmp/shots_app2"
+SHOTS = os.environ.get("LIALKIT_SHOTS", "/tmp/shots_app2")
 
 
 def _shot(w, name):
@@ -66,10 +66,9 @@ def test_maps_page():
     try:
         w.resize(1240, 900)
         w.show()
-        w.seg_page.set_value(3)
-        w.set_page(3)
+        w.navigate("Abbildungen")
         page = w.page_maps
-        assert w.seg_page.options[3] == "Abbildungen" and w.stack.currentIndex() == 3
+        assert w.nav_buttons["Abbildungen"].isChecked() and w.stack.currentIndex() == 3
         _app.processEvents()
 
         # Abbilden: Scherung, Einheitsquadrat -> Ecken (0,0) (1,0) (2,1) (1,1)
@@ -186,8 +185,8 @@ def test_week7_8():
     try:
         w.resize(1240, 900)
         w.show()
-        # Navigation: neue Seite hinten, die alten Indizes bleiben
-        assert w.stack.count() == 5
+        # Navigation: Start + alte Seiten (Indizes 0–4) + neue Seiten hinten
+        assert w.stack.count() == 14 and w.stack.currentIndex() == w.page_index("start")
 
         # Vektoren: Skalarprodukt mit allem, Länge, Normieren
         w.set_page(2)
@@ -260,6 +259,47 @@ def test_week7_8():
         r.compute()
         assert r.lbl_err.text()
         w.set_theme(1)                                       # restyle aller Seiten
+        w.set_theme(0)
+    finally:
+        w.close()
+        w.deleteLater()
+
+
+def test_rechner_seiten():
+    """Neue Seiten (SW1–12): jede Rechnung rechnet mit ihren Vorgaben, Zeichnung/Animation ohne Absturz."""
+    w = Q.MainWindow()
+    try:
+        w.resize(1360, 900)
+        w.show()
+        for name in ("page_gauss_raum", "page_vektoren_raum", "page_abbildungen_raum",
+                     "page_projektion_raum", "page_eigen", "page_diag", "page_svd"):
+            page = getattr(w, name)
+            for r in page.rechnungen:
+                page.set_op(r.name)
+                page.compute()
+                assert not page.lbl_err.text(), (name, r.name, page.lbl_err.text())
+                job = page.build_job("", "low")
+                assert isinstance(job, str) or job.scene, (name, r.name)
+        e = w.page_eigen
+        e.set_op("Eigenwerte und Eigenvektoren")
+        assert sorted(e.result().eigenwerte) == [1, 3]                 # A = (2 1; 1 2)
+        assert e.build_job("", "low").scene == "eigen"
+        e.set_op("Spektralzerlegung")
+        e.edits["A"].setText("1 4; 2 3")                               # nicht symmetrisch
+        e.compute()
+        assert e.lbl_err.text()
+        w.navigate("Aufgaben")
+        a = w.page_aufgaben
+        assert len(a.keys) > 100
+        from lialkit.aufgaben.exercises import EXERCISES
+        beweis = next(k for k in a.keys if EXERCISES[k].method == "beweis")
+        a.liste.setCurrentRow(a.keys.index(beweis))
+        a.loesen()                                                     # Hinweis statt ValueError
+        assert not a.btn.isEnabled()
+        a.liste.setCurrentRow(0)
+        a.loesen()
+        w.navigate("Start")
+        w.set_theme(1)
         w.set_theme(0)
     finally:
         w.close()
