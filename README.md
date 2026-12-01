@@ -174,6 +174,38 @@ zeigt V⁻¹ → Λ → V am Gitter der Eigenbasis.
 dupliziert und soll nach dem Merge von SW10 auf `rechnen/eigen.py` umgestellt werden.
 Jordan-Blöcke grösser als 2 × 2 werden nicht berechnet. Lösung 4 nennt den
 Drehwinkel −1.290 ≡ −68.162°; arctan(−4/3) ist aber −53.13° (im Rechenweg vermerkt).
+## Singulärwertzerlegung (SW12)
+
+```python
+r = lk.singulaerwertzerlegung([[3, 2, 2], [2, 3, -2]])   # Folien 20 bis 24, kurz lk.svd(A)
+r.U, r.S, r.V                        # A = UΣVᵀ; U m×m, Σ m×n, V n×n orthogonal
+r.U_tex, r.V_tex                     # symbolisch: 1/√2, 1/√18, 2/3 wie auf Folie 23
+r.eigenwerte, r.sigma, r.r           # λ = 25, 9; σ = √λ = 5, 3; Rang 2
+r.summanden                          # σᵢuᵢvᵢᵀ = Avᵢvᵢᵀ, exakt rational (Folie 10)
+r.approximation(1)                   # A₁ = σ₁u₁v₁ᵀ
+r.teilraeume                         # Basen von C(A), N(Aᵀ), C(Aᵀ), N(A) (Aufgabe 2)
+lk.bildkompression(49, 83, 10)       # (m + 1 + n)r = 1330 statt 4067, Faktor 0.327 (Folie 8)
+lk.rang_k_approximation(bild, 10)    # Aₖ mit numpy, für Bilder
+lk.testbild()                        # erzeugtes 49×83-Graustufenbild »A«, Rang 49
+lk.plot_svd_abbildung(A)             # Folie 11: Kreis → Vᵀ → Σ → U → Ellipse
+lk.plot_svd_kugel(A)                 # 3×3: Einheitskugel → Ellipsoid mit Halbachsen σᵢuᵢ
+lk.plot_bildkompression()            # Folie 6: k = 5, 10, 15, 20, 25 und Original
+lk.plot_singulaerwerte()             # Spektrum σᵢ und erfasster Anteil Σσᵢ²
+```
+
+Der Rechenweg folgt den Folien: AᵀA und AAᵀ, charakteristische Gleichung der
+kleineren der beiden, σᵢ = √λᵢ, vᵢ aus der Koeffizientenmatrix AᵀA − λᵢI,
+uᵢ = Avᵢ/σᵢ, Rest von V und U senkrecht ergänzt (Basen von N(A) und N(Aᵀ)).
+Vorzeichen wie in den Lösungen: der erste Eintrag ≠ 0 von vᵢ ist positiv.
+Wurzeln bleiben symbolisch; sind schon die Eigenwerte irrational (Aufgabe 4:
+λ = 15 ± √221), rechnet das Kit ab dort mit Gleitkomma und sagt es. Die
+Animation `anim.job_from_svd(A)` (Szene »svd«) dreht, streckt und dreht den
+Einheitskreis.
+
+**Hinweise zum Material:** Auf Folie 8 steht »statt 4101«, gemeint ist
+m·n = 4067. In Lösung 3 hat die dritte Spalte von V einen Druckfehler
+(−1/√3 (1, 1, 1)); richtig ist v₃ = 1/√3 (1, −1, 1). Lösung 4 hat bei u₁, u₂,
+v₁, v₂ das umgekehrte Vorzeichen (ebenso richtig).
 
 ## Genauigkeit
 
@@ -349,6 +381,10 @@ SW11: Lösungen 1 bis 8 (ac − b² = −3; Pivots und Determinanten 1, 2;
 M = [0 1; −1 0]; Aᵏ = [5ᵏ, 5ᵏ − 4ᵏ; 0, 4ᵏ]; AB = [2 4; 4 11]), Folie 5 (λ = 8, 2),
 Folie 22 (A¹⁰⁰, exakt wie Notizen S. 15), Folie 24 (F₁₀₀ ≈ 3.54 · 10²⁰), Folie 25
 (c₁ = c₂ = 1/3) und Folie 27 (x₂₀ = [0.38709, 0.12903, 0.29032, 0.19355], err).
+SW12: Folien 15 bis 24 (λ = 32, 18 und U = (1 0; 0 −1); Σ = (5 0 0; 0 3 0),
+V mit 1/√18 und 2/3) und lial-sw-12-loesungen.pdf, Aufgaben 1 bis 5 (U, Σ, V,
+Rang-1-Summen von Lösung 3, σ = 5.4650 und 0.36597 von Lösung 4), dazu Folie 8
+(1330 Werte, Faktor 0.327).
 
 ## Design
 
@@ -375,4 +411,6 @@ mit ElevenLabs.
 python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, diagonalisierung, core, gauss, factor, inverse,
 python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app
 python3 tests/tests_eigen.py        # SW10: Eigenwerte, Spektralzerlegung, Zeichnungen
+python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
+python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, svd (SW12)
 ```

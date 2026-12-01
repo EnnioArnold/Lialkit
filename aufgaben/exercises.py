@@ -2,6 +2,7 @@
 """
 Die Übungsaufgaben aus den Semesterwochen 1 bis 10.
 Die Übungsaufgaben aus den Semesterwochen 1 bis 9 und 11.
+Die Übungsaufgaben aus den Semesterwochen 1 bis 9 und 12.
 
 Die Aufgaben stehen hier als Daten, nicht als fertige Antworten. Du holst
 dir eine Aufgabe, rechnest selbst und vergleichst — das ist der Zweck.
@@ -463,6 +464,68 @@ _add(Exercise(
     "Folie 27: x₂₀ = [0.38709, 0.12903, 0.29032, 0.19355]ᵀ. " + _FOLIE))
 
 
+# -- Semesterwoche 12: Singulärwertzerlegung I ------------------------------
+# Blatt »lial-sw-12-uebungen« (Titelblatt sagt »Diagonalisierung, Spektralsatz«,
+# die Aufgaben sind aber alle zur SVD); Lösungen aus lial-sw-12-loesungen.pdf.
+
+_add(Exercise(
+    "SW12.1", "SW12", "SVD der singulären Matrix mit Rang Eins",
+    "Gesucht ist die SVD der singulären Matrix mit Rang Eins A = (2 2; 1 1).",
+    {"A": _m([[2, 2], [1, 1]])}, "svd",
+    "Lösung: λ₁ = 10, λ₂ = 0, Σ = (√10 0; 0 0), V = 1/√2 (1 1; 1 −1), U = 1/√5 (2 1; 1 −2)."))
+
+_add(Exercise(
+    "SW12.2", "SW12", "SVD über AᵀA und uᵢ = Avᵢ/σᵢ, vier Teilräume",
+    "Eigenwerte λ₁ = σ₁², λ₂ = σ₂² und Eigenvektoren v₁, v₂ von AᵀA bestimmen, dann "
+    "u₁ = Av₁/σ₁ und u₂ = Av₂/σ₂. Prüfen, dass u₁ Eigenvektor von AAᵀ der Länge Eins ist. "
+    "U, Σ und V vervollständigen und eine orthonormale Basis der vier Teilräume von A angeben.",
+    {"A": _m([[1, 2], [3, 6]])}, "svd",
+    "Lösung: λ₁ = 50, λ₂ = 0, V = 1/√5 (1 2; 2 −1), U = 1/√10 (1 3; 3 −1). Wegen σ₂ = 0 ist "
+    "u₂ senkrecht zu u₁ gewählt (nicht Av₂/σ₂). Die vier Teilräume schreibt die Musterlösung "
+    "nicht aus; das Kit gibt sie aus U und V an (C(A) = u₁, N(Aᵀ) = u₂, C(Aᵀ) = v₁, N(A) = v₂)."))
+
+_add(Exercise(
+    "SW12.3", "SW12", "SVD einer 2×3-Matrix mit Probe A = UΣVᵀ",
+    "AᵀA und AAᵀ und deren Eigenwerte und Eigenvektoren bestimmen, U, Σ und V "
+    "konstruieren und A = UΣVᵀ kontrollieren. Welche Grössen haben die Matrizen?",
+    {"A": _m([[1, 1, 0], [0, 1, 1]])}, "svd",
+    "Lösung: U 2×2, Σ 2×3, V 3×3; σ₁ = √3, σ₂ = 1, σ₃ = 0; v₁ = 1/√6 (1, 2, 1), "
+    "v₂ = 1/√2 (1, 0, −1), v₃ = 1/√3 (1, −1, 1), U = 1/√2 (1 1; 1 −1). In der Musterlösung "
+    "steht als dritte Spalte von V (und Zeile von Vᵀ) −1/√3 (1, 1, 1): Druckfehler, der Text "
+    "davor gibt v₃ = 1/√3 (1, −1, 1), und nur dieser Vektor steht senkrecht auf v₁, v₂."))
+
+_add(Exercise(
+    "SW12.4", "SW12", "SVD einer 4×2-Matrix (irrationale Eigenwerte)",
+    "Die Singulärwertzerlegung A = UΣVᵀ der Matrix A = (2 4; 1 3; 0 0; 0 0) berechnen.",
+    {"A": _m([[2, 4], [1, 3], [0, 0], [0, 0]])}, "svd",
+    "Lösung: U 4×4, Σ 4×2, V 2×2; λ = 15 ± √221 = 29.866 und 0.13393, σ₁ = 5.4650, "
+    "σ₂ = 0.36597; u₃, u₄ frei orthonormal ergänzt (e₃, e₄). Die Musterlösung hat bei u₁, u₂, "
+    "v₁, v₂ das umgekehrte Vorzeichen (U = (−0.81742 −0.57605 …), Vᵀ = (−0.40455 −0.91451; "
+    "−0.91451 0.40455)); das ist ebenso richtig, uᵢ und vᵢ dürfen gemeinsam das Vorzeichen "
+    "wechseln. Sie berechnet die Eigenwerte über das 4×4-AAᵀ, das Kit über das kleinere 2×2-AᵀA."))
+
+_add(Exercise(
+    "SW12.5", "SW12", "SVD einer symmetrischen Matrix = Spektralsatz",
+    "Zeigen, dass die Singulärwertzerlegung für eine symmetrische Matrix A die übliche "
+    "Zerlegung (Spektralsatz) einer symmetrischen Matrix liefert.",
+    {"A": _m([[25, 7], [7, 25]])}, "svd_symmetrisch",
+    "Beweisaufgabe; die Matrix ist AᵀA von Folie 15 und dient nur als Beispiel. "
+    "Lösung: A = VΛVᵀ."))
+
+_add(Exercise(
+    "SW12.F15", "SW12", "SVD von A = (4 4; −3 3) (Folien 15 bis 19)",
+    "U, Σ und V über AᵀA bestimmen, U aus U = AVΣ⁻¹.",
+    {"A": _m([[4, 4], [-3, 3]])}, "svd",
+    "Beispiel der Folien: λ₁ = 32, λ₂ = 18, V = 1/√2 (1 1; 1 −1), U = (1 0; 0 −1). " + _FOLIE))
+
+_add(Exercise(
+    "SW12.F20", "SW12", "SVD der Rechtecksmatrix A = (3 2 2; 2 3 −2) (Folien 20 bis 24)",
+    "Die SVD A = UΣVᵀ bestimmen.",
+    {"A": _m([[3, 2, 2], [2, 3, -2]])}, "svd",
+    "Beispiel der Folien: σ₁ = 5, σ₂ = 3, U = 1/√2 (1 1; 1 −1), v₂ = 1/√18 (1, −1, 4), "
+    "v₃ = 1/3 (2, −2, −1). " + _FOLIE))
+
+
 # ==========================================================================
 # Zugriff
 # ==========================================================================
@@ -583,6 +646,12 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
 
     if ex.method.startswith("sw10_"):
         return _sw10(ex, decimal)
+    if ex.method == "svd":
+        from ..rechnen.svd import singulaerwertzerlegung
+        return singulaerwertzerlegung(data["A"], decimal=decimal)
+
+    if ex.method == "svd_symmetrisch":
+        return _svd_symmetrisch(ex, decimal)
 
     if ex.method == "program":
         raise ValueError(
@@ -777,3 +846,24 @@ def _sw10(ex: Exercise, decimal: bool):
                                 note="Die Summe der Eigenwerte ist die Spur (Folie 16)."))
         e.highlights += [(f"\\lambda_{{{i + 1}}}({wie})", w) for i, w in enumerate(erwartet)]
     return e
+def _svd_symmetrisch(ex: Exercise, decimal: bool):
+    """SW12 Aufgabe 5: Begründung aus der Musterlösung, am Beispiel nachgerechnet."""
+    from ..rechnen.render import Step
+    from ..rechnen.svd import singulaerwertzerlegung
+
+    A = ex.data["A"]
+    out = singulaerwertzerlegung(A, decimal=decimal)
+    out.title = ex.title
+    out.steps = [
+        Step("Begründung (Lösung 5)", detail=r"A^T = A \;\Rightarrow\; A A^T = A^T A = A^2",
+             note="Die Eigenwerte von AAᵀ und AᵀA sind die von A², also die Quadrate der Eigenwerte "
+                  "von A; die Singulärwerte sind darum die Eigenwerte von A. Die Eigenvektoren von A² "
+                  "sind auch die von A: U = V, und die SVD ist A = VΛVᵀ."),
+        Step("Ergänzung", note="Streng gilt σᵢ = |λᵢ|. Ist ein Eigenwert negativ, wandert sein "
+                               "Vorzeichen in U (uᵢ = −vᵢ); U = V gilt genau, wenn A positiv "
+                               "semidefinit ist. Die Musterlösung erwähnt das nicht."),
+    ] + out.steps
+    gleich = out.U == out.V
+    out.steps.append(Step("Probe am Beispiel", detail=r"U = V,\quad \Sigma = \Lambda",
+                          note="U = V stimmt." if gleich else "U ≠ V (negativer Eigenwert, siehe Ergänzung)."))
+    return out

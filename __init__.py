@@ -29,6 +29,7 @@ Kurzübersicht
     positiv_definit(A)          # Pivots, Determinanten, Eigenwerte, xᵀAx (SW 11)
     diagonalisieren(A)          # A = VΛV⁻¹, sonst Jordan-Form (SW 11)
     potenz(A, 100)              # Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀ (SW 11)
+    singulaerwertzerlegung(A)   # A = UΣVᵀ, Rang-1-Summe, Bildkompression (SW 12)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -99,6 +100,10 @@ from .rechnen.diagonalisierung import (FIBONACCI_A, PAGERANK_A, AehnlichResult,
                                        positiv_definit, potenz, quadratische_form)
 from .grafik.plots_diagonalisierung import (plot_diagonalisierung, plot_potenzfolge,
                                             plot_quadratische_form, plot_quadratische_form_3d)
+from .rechnen.svd import (KompressionResult, SVDResult, bildkompression,
+                          rang_k_approximation, singulaerwertzerlegung, svd, testbild)
+from .grafik.plots_svd import (plot_bildkompression, plot_singulaerwerte, plot_svd_abbildung,
+                               plot_svd_kugel)
 
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -117,6 +122,7 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("plots_diagonalisierung", "grafik.plots_diagonalisierung"),
                       ("plots_projektion", "grafik.plots_projektion"),
                       ("eigen", "rechnen.eigen"), ("plots_eigen", "grafik.plots_eigen"),
+                      ("plots_svd", "grafik.plots_svd"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
                       ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -179,6 +185,10 @@ __all__ = [
     "AehnlichResult", "PotenzResult", "MarkovResult", "FIBONACCI_A", "PAGERANK_A",
     "plot_quadratische_form", "plot_quadratische_form_3d", "plot_potenzfolge",
     "plot_diagonalisierung",
+    # Singulärwertzerlegung (SW 12)
+    "singulaerwertzerlegung", "svd", "bildkompression", "rang_k_approximation", "testbild",
+    "SVDResult", "KompressionResult",
+    "plot_svd_abbildung", "plot_svd_kugel", "plot_bildkompression", "plot_singulaerwerte",
     # Zeichnen
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
@@ -212,6 +222,7 @@ def info() -> str:
         "  spektralzerlegung (SW 10: A = VΛVᵀ = Σ λi xi xiᵀ)",
         "  positiv_definit, quadratische_form, diagonalisieren, aehnlich, potenz, markov,",
         "  matrixprodukt_drei_arten (SW 11: Diagonalisierung, Jordan-Form, Aᵏ, Markov)",
+        "  singulaerwertzerlegung (svd), bildkompression, rang_k_approximation (SW 12: SVD)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
@@ -219,6 +230,7 @@ def info() -> str:
         "  plot_skalarprodukt (SW 7), plot_regression (SW 8), plot_mehrfachregression (SW 9)",
         "  plot_eigen, plot_eigen_3d, plot_spektralzerlegung, plot_projektion_reflexion (SW 10)",
         "  plot_quadratische_form(_3d), plot_potenzfolge, plot_diagonalisierung (SW 11)",
+        "  plot_svd_abbildung, plot_svd_kugel, plot_bildkompression, plot_singulaerwerte (SW 12)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
