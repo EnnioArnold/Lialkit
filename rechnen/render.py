@@ -49,6 +49,8 @@ def tex_vector(v: Vector, decimal: bool = False, digits: int = 4,
 
 
 def tex_any(obj, decimal: bool = False, digits: int = 4) -> str:
+    if isinstance(obj, str):                 # schon LaTeX, z. B. 2 + \sqrt{2}
+        return obj
     if isinstance(obj, Matrix):
         return tex_matrix(obj, decimal, digits)
     if isinstance(obj, Vector):
@@ -79,6 +81,8 @@ _TEX_REPLACEMENTS = [
     (r"\operatorname{rg}", "rg"), (r"\operatorname{adj}", "adj"),
     (r"\det", "det"), (r"\quad", "   "), (r"\;", " "), (r"\,", " "),
     (r"\mid", "|"), (r"\\", "   "),
+    (r"\Lambda", "\u039b"), (r"\pm", "\u00b1"), (r"\sum", "\u03a3"), (r"\prod", "\u03a0"),
+    (r"\operatorname{spur}", "spur"), (r"\operatorname{diag}", "diag"), ("^T", "\u1d40"),
 ]
 
 _SUBSCRIPTS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084"
@@ -92,7 +96,7 @@ def tex_to_text(s: str) -> str:
     """Macht aus einem LaTeX-Schnipsel lesbaren Text für die HTML-Ansicht."""
     import re
 
-    out = s
+    out = re.sub(r"\\sqrt\{([^{}]*)\}", "\u221a\\1", s)
     for _ in range(4):                       # \frac von innen nach aussen
         new = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2", out)
         if new == out:
