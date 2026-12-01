@@ -141,6 +141,28 @@ Zeichnung. Auf Folie 23 steht kein Drehwinkel; SW7.F23 nimmt 90°. In den Notize
 zu SW8 steht »aᵀb transponiert anschauen«: das Skalarprodukt aᵀb ist in
 `skalarprodukt` und in der Projektion (Folie 13) umgesetzt.
 
+## Zeichnungen und Animationen zu SW1 bis SW6 (flach und räumlich)
+
+```python
+lk.plot_gauss_ebenen(A, b)              # SW2: drei Ebenen; Schnittpunkt, -gerade oder leer
+lk.plot_gerade_ebene(g, E)              # SW1 Folie 21 / Aufgabe 4: g: r = p + λu trifft E
+lk.plot_linearkombination([a, b, c], [3, -2, 1], ["a", "b", "c"])   # SW1 Folie 17
+lk.plot_kreuzprodukt(u, v)              # a × b senkrecht, |a × b| = Fläche (SW5/6)
+lk.plot_determinante(A)                 # SW4 Folie 20/22: |det A| als Fläche bzw. Spatvolumen
+lk.plot_lr(A)                           # SW3: Schritte E21, E31, … und P·A = L·R als Zahlenbild
+lk.plot_inverse(A)                      # SW4: x → y = A·x und zurück y → x = A⁻¹·y
+lk.plot_abbildung_3d(A)                 # Einheitswürfel und sein Bild unter A ∈ R³ˣ³
+```
+
+Manim-Szenen (`grafik/anim_3d.py`, gerendert mit `anim.render`):
+`job_from_gauss_ebenen(A|b)` (Szene `gauss_ebenen`) und `job_from_determinante(A)`
+(Szene `det_volumen`, Einheitswürfel → Spat).
+
+Notation wie auf Folien und in den Notizen: Gerade r = p + λu (`Line.u` = `Line.d`),
+Spat als Determinante der Spalten a, b, c, Eliminationsmatrizen E21, E31, E32 im
+LR-Rechenweg, Spiegelung S = R(φ)·S_x·R(−φ). Ergänzt sind die Aufgaben SW1.1a–c,
+SW2.1, SW2.2, SW3.2a/b (ohne Musterlösung; SW3.2b ist als TODO markiert).
+
 ## Genauigkeit
 
 Gerechnet wird exakt mit Brüchen. `1/3` bleibt `1/3` und wird nie zu
@@ -296,5 +318,5 @@ mit ElevenLabs.
 
 ```bash
 python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
-python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app
+python3 tests/tests_determinant.py  # vectors, exercises, plots, plots_3d, anim, app
 ```
