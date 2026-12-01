@@ -251,7 +251,41 @@ den Bericht.
 Der Regler Gauss / Gauss-Jordan oben rechts gilt nur für die Gauss-Seite und
 ist auf den anderen beiden ausgegraut.
 
+## Eigenwerte, Eigenvektoren und Spektralzerlegung (SW10)
+
+```python
+e = lk.eigenwerte([[2, 1], [1, 2]])      # Folien 9/10: λ1 = 3, λ2 = 1
+e.eigenwerte, e.eigenwerte_tex           # exakt; irrational als Wurzelform, z. B. 2 + \sqrt{2}
+e.richtungen                             # (1, 1)ᵀ, (1, −1)ᵀ  exakt (Gauss aus (A − λi I)x = 0)
+e.eigenvektoren, e.V, e.Lambda           # auf Länge 1 normiert (1/√2 als Gleitkomma), V, Λ
+lk.eigenwerte(A, absteigend=False)       # Reihenfolge aufsteigend (Lösung 6)
+lk.charakteristisches_polynom(A)         # det(A − λI) exakt, auch 3×3 (Laplace)
+lk.eigenwert_eigenschaften(A, k=2, c=1)  # spur = Σλ, det = Πλ, A + cI, A^k, A⁻¹, Aᵀ, Dreiecksmatrix
+s = lk.spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (Folien 19–23)
+s.terme                                  # die Rang-1-Matrizen xi xiᵀ, exakt (z. B. ½·(1 1; 1 1))
+lk.plot_eigen(A)                         # Einheitsquadrat → Raute, Eigengeraden, Eigenvektor-Stern
+lk.plot_eigen_3d(A3)                     # Einheitskugel → Ellipsoid, Eigenvektoren als Achsen
+lk.plot_spektralzerlegung(A)             # Bild von A als Summe der Rang-1-Bilder (2D und 3D)
+lk.plot_projektion_reflexion((1, 3))     # Aufgaben 1 und 5: Px und Rx = (2P − I)x
+```
+
+Rationale Eigenwerte werden über rationale Nullstellen und Polynomdivision
+exakt gefunden; bleibt ein quadratischer Rest, löst ihn die pq-Formel wie in
+den Notizen (λ1,2 = 2 ± √(2² − 3)). Irrationale Eigenwerte stehen im Rechenweg
+in Wurzelform, ihre Eigenvektoren sind numerisch (vier Stellen, mit Hinweis).
+Komplexe Eigenwerte und nicht diagonalisierbare Matrizen werden gemeldet.
+Das Vorzeichen der Eigenvektoren ist frei; das Kit wählt den ersten Eintrag
+positiv (Lösung 4 schreibt x2 = 1/√13·(−3, 2)ᵀ, das Kit 1/√13·(3, −2)ᵀ).
+Aufgaben: `loese("SW10.1")` bis `loese("SW10.6")`. Animation: Szene `eigen`
+(`grafik/anim_eigen.py`, `job_from_eigen(A)`): ein Kranz von Vektoren dreht
+sich unter A, nur die Eigenrichtungen bleiben und leuchten auf.
+
 ## Geprüft gegen
+
+SW10: Folien 4, 9–12 (A = (2 1; 1 2) und (1 3; 3 1), Raute Q = AP), 17 (det = −8,
+spur = 2), 19–23 (V, Λ, Rang-1-Matrizen und Kontrolle) sowie alle sechs Lösungen aus
+lial-sw-10-loesungen.pdf; 3×3-Fälle (2 ± √2, doppelter Eigenwert, Dreiecksmatrix)
+mit Spur, Determinante und VΛVᵀ = A nachgerechnet (`tests/tests_eigen.py`).
 
 SW7: Folie 5 und 6 (|(4,3)| = 5, a⁰ = (0.8, 0.6)), Folie 22 (T·R und R·T mit
 den Matrizen der Folie) und Folie 25/26 (3D-Matrizen). SW8: Folie 9 mit den
@@ -297,4 +331,5 @@ mit ElevenLabs.
 ```bash
 python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
 python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app
+python3 tests/tests_eigen.py        # SW10: Eigenwerte, Spektralzerlegung, Zeichnungen
 ```
