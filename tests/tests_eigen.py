@@ -147,6 +147,9 @@ e = eigenwerte([[1, 1], [0, 1]])
 check(not e.diagonalisierbar and e.V is None and e.warnings, "Scherung: nicht diagonalisierbar")
 e = eigenwerte([[0, -1], [1, 0]])
 check(all(isinstance(w, complex) for w in e.eigenwerte) and e.warnings, "Drehung: komplex")
+e = eigenwerte([[-1, -3, 2], [1, 3, 1], [-1, -2, -2]])   # 3×3 ohne rationale Nullstelle, zwei komplexe λ
+check(sum(isinstance(w, complex) for w in e.eigenwerte) == 2 and e.eigenwerte_tex[1].endswith(r"\,i"),
+      "3×3 komplex numerisch")
 check(wurzel_tex(8) == r"2\sqrt{2}" and wurzel_tex(F(5, 4)) == r"\frac{\sqrt{5}}{2}", "Wurzel vereinfachen")
 e = eigenwerte([[1, 3], [3, 1]])
 check("1/√2" in e._repr_html_() and "(A - \\lambda I)" not in repr(e), "Anzeige HTML/Text")
