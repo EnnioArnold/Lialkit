@@ -25,6 +25,7 @@ import re
 from fractions import Fraction
 
 from .core import MINUS, Matrix, Num, Vector, fmt, parse_number
+from .eigen import _nullstellen, charakteristisches_polynom
 from .render import Result, Step, tex_number
 
 __all__ = ["PositivDefinitResult", "DiagonalisierungResult", "AehnlichResult",
@@ -61,38 +62,19 @@ def _spalten(vs) -> Matrix:
 
 
 # ==========================================================================
-# Eigenwerte und Eigenvektoren
-# shortcut: dupliziert SW10-Eigenwertrechnung, nach Merge auf rechnen/eigen.py umstellen
+# Eigenwerte und Eigenvektoren (Polynom und Nullstellen aus SW 10, rechnen/eigen.py)
 # ==========================================================================
 
 def _charpoly(A: Matrix) -> list[Num]:
-    """Koeffizienten von det(λI − A) = λⁿ + c₁λⁿ⁻¹ + … + cₙ (Faddeev-LeVerrier, exakt)."""
-    n, I = A.m, Matrix.identity(A.m)
-    M, c = Matrix.zeros(n, n), [F(1)]
-    for k in range(1, n + 1):
-        M = A @ M + I.scaled(c[-1])
-        c.append(-(A @ M).trace() / k)
-    return c
-
-
-def _p(c, x):
-    out = 0
-    for a in c:
-        out = out * x + a
-    return out
+    """Koeffizienten von det(λI − A) = λⁿ + c₁λⁿ⁻¹ + … + cₙ (normiert)."""
+    return [a * (-1) ** A.n for a in charakteristisches_polynom(A).koeffizienten]
 
 
 def _eigenwerte(A: Matrix) -> list:
     """Eigenwerte absteigend; exakt (Fraction) wenn rational, sonst float, complex am Schluss."""
-    import numpy as np
-    c = _charpoly(A)
-    reell, komplex = [], []
-    for r in np.roots([float(a) for a in c]):
-        if abs(r.imag) > 1e-6:
-            komplex.append(complex(r))
-            continue
-        q = F(float(r.real)).limit_denominator(10 ** 6)
-        reell.append(q if _p(c, q) == 0 else float(r.real))
+    werte = [w.wert for w in _nullstellen(_charpoly(A))[0]]
+    reell = [w for w in werte if not isinstance(w, complex)]
+    komplex = [w for w in werte if isinstance(w, complex)]
     return sorted(reell, key=float, reverse=True) + sorted(komplex, key=lambda z: -z.imag)
 
 
