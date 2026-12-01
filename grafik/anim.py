@@ -1079,6 +1079,15 @@ for _key, _cls in _build().items():
 _BUILDERS = {"abbild": "_build_map_scenes",
              **{k: "_build_vector_scenes" for k in SCENE_NAMES if k.startswith("vec_")}}
 
+# Räumliche Szenen zu SW 2/4 stehen in anim_3d.py (dort auch die job_from_*-Helfer).
+def _build_3d_scenes():
+    from .anim_3d import build_scenes
+    return build_scenes()
+
+
+SCENE_NAMES.update(gauss_ebenen="GaussEbenenScene", det_volumen="DetVolumenScene")
+_BUILDERS.update(gauss_ebenen="_build_3d_scenes", det_volumen="_build_3d_scenes")
+
 _PROGRESS = re.compile(r"(\d+)\s*%")
 
 

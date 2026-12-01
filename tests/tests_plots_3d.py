@@ -119,6 +119,26 @@ def test_ergaenzte_aufgaben():
     assert "Matrix B" in aufgabe("SW4.1b").title and "Matrix C" in aufgabe("SW4.2c").title
 
 
+# -- Manim-Aufträge (ohne Render) ----------------------------------------------------
+
+def test_anim_jobs():
+    from lialkit.grafik import anim
+    from lialkit.grafik.anim_3d import job_from_determinante, job_from_gauss_ebenen
+    assert anim._BUILDERS["gauss_ebenen"] == anim._BUILDERS["det_volumen"] == "_build_3d_scenes"
+    assert anim.SCENE_NAMES["det_volumen"] == "DetVolumenScene"
+    job = job_from_gauss_ebenen(aufgabe("SW2.3").data["A|b"])
+    assert job.vector_labels[2:] == ["S"] and job.vectors[2] == [1.0, 3.0, -1.0]
+    assert "S(1, 3, −1)" in job.vector_note
+    again = anim.AnimationJob.from_json(job.to_json())
+    assert again.matrix == job.matrix and again.scene == "gauss_ebenen"
+    linie = job_from_gauss_ebenen(Matrix([[1, 1, 1, 3], [1, -1, 0, 0], [2, 0, 1, 3]], True))
+    assert linie.vector_labels[2:] == ["p", "u"]
+    assert job_from_gauss_ebenen(Matrix([[1, 1, 1, 3], [1, 1, 1, 5], [1, -1, 0, 0]], True)).vector_labels == ["", ""]
+    d = job_from_determinante([[1, 0, 0], [1, 1, 0], [1, 1, 1]])     # SW4.1d: det D = 1
+    assert d.vectors[0] == [1.0, 1.0, 1.0] and "det(A) = 1" in d.vector_note
+    assert raises(ValueError, job_from_determinante, [[1, 2], [3, 4]])
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):
