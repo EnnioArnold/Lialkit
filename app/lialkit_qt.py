@@ -32,7 +32,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Sequence
 
-from PySide6.QtCore import (QEasingCurve, QObject, QPoint, QPointF,
+from PySide6.QtCore import (QEasingCurve, QObject, QPoint, QPointF, QSettings,
                             QPropertyAnimation, QRectF, QSize, Qt, QThread,
                             QTimer, QUrl, Property, Signal, QEvent)
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QFontMetricsF, QMovie,
@@ -57,7 +57,8 @@ if "lialkit" not in sys.modules:
     _pkg = _ilu.module_from_spec(_spec)
     sys.modules["lialkit"] = _pkg
     _spec.loader.exec_module(_pkg)
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # orb liegt neben dieser Datei
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # orb und seiten/ liegen neben dieser Datei
+sys.modules.setdefault("lialkit_qt", sys.modules[__name__])        # seiten/* importieren dieses Modul
 try:
     from lialkit.grafik import anim as gauss_anim
     ANIM_IMPORT_ERROR = ""
@@ -822,6 +823,7 @@ class Fonts:
     def f(self, size: int, weight: int = QFont.Normal,
           display: bool = False, mono: bool = False) -> QFont:
         # Überschriften ab 20 pt in der Display-Schrift (Bricolage 700), sonst Geist.
+        size = max(size, 12)
         serif = display and size >= 20
         fam = self.mono_family if mono else (self.display if serif else self.family)
         font = QFont(fam, size)
@@ -878,76 +880,49 @@ def qcolor(key: str) -> QColor:
     return QColor(T[key])
 
 
-class _Shadow(QWidget):
-    """Weicher Schatten (0 4px 16px) unter einer Karte; nur beim Überfahren da, ohne Effekt auf die Karte selbst."""
-    BLUR, DY = 16, 4
-
-    def __init__(self, parent, card):
-        super().__init__(parent)
-        self.card = card
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.sync()
-
-    def sync(self):
-        m = self.BLUR
-        self.setGeometry(self.card.geometry().adjusted(-m, -m + self.DY, m, m + self.DY))
-        self.stackUnder(self.card)
-
-    def paintEvent(self, _event):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(Qt.NoPen)
-        strength = 0.25 if T["dark"] else 0.04
-        steps = 8
-        for i in range(steps):          # von aussen nach innen dichter
-            grow = self.BLUR * (1 - i / steps)
-            c = QColor(0, 0, 0)
-            c.setAlphaF(strength / steps * 1.6)
-            p.setBrush(c)
-            r = QRectF(self.BLUR - grow, self.BLUR - grow,
-                       self.width() - 2 * (self.BLUR - grow),
-                       self.height() - 2 * (self.BLUR - grow))
-            p.drawRoundedRect(r, 16 + grow, 16 + grow)
+def focus_ring(p: QPainter, rect):
+    """Fokusring (ring-focus, 2 px) um eine Pille, für selbst gezeichnete Controls."""
+    p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(QColor(59, 130, 246, 128), 2))
+    r = QRectF(rect).adjusted(1, 1, -1, -1)
+    p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
 
 
 class Card(QFrame):
-    """Weisse Karte, 16 px Radius, Hairline; beim Überfahren ein leiser Schatten."""
+    """Weisse Karte, Radius 10, 1px-Hairline, flach (kein Schatten)."""
 
-    def __init__(self, parent=None, pad: int = 26):
+    def __init__(self, parent=None, pad: int = 24):
         super().__init__(parent)
         self.setObjectName("card")
-        self._shadow: _Shadow | None = None
         self.lay = QVBoxLayout(self)
         self.lay.setContentsMargins(pad, pad, pad, pad)
         self.lay.setSpacing(0)
 
-    def enterEvent(self, event):
-        host = self.parentWidget()
-        if host is not None and self._shadow is None:
-            self._shadow = _Shadow(host, self)
-            self._shadow.show()
-        super().enterEvent(event)
-
-    def leaveEvent(self, event):
-        # Zeigt die Maus auf ein Kind der Karte, kommt kein leave: erst bei echtem Verlassen weg.
-        if self._shadow is not None:
-            self._shadow.deleteLater()
-            self._shadow = None
-        super().leaveEvent(event)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if self._shadow is not None:
-            self._shadow.sync()
-
-    def hideEvent(self, event):
-        if self._shadow is not None:
-            self._shadow.deleteLater()
-            self._shadow = None
-        super().hideEvent(event)
-
     def restyle(self):
-        pass                      # alles im Stylesheet (#card, #card:hover)
+        pass                      # alles im Stylesheet (#card)
+
+
+def clear_layout(lay):
+    """Entfernt alle Kinder sofort — deleteLater allein lässt sie sichtbar."""
+    while lay.count():
+        item = lay.takeAt(0)
+        widget = item.widget()
+        if widget is not None:
+            widget.hide()
+            widget.setParent(None)
+            widget.deleteLater()
+        elif item.layout():
+            clear_layout(item.layout())
+            item.layout().deleteLater()
+
+
+PARTIKEL = None          # das Partikel-Overlay des Hauptfensters (app/partikel.py)
+
+
+def funken_bei(widget: QWidget):
+    """Ein paar Funken an der rechten Kante eines Widgets (z. B. wenn ein Ergebnis erscheint)."""
+    if PARTIKEL is not None and widget.isVisible():
+        PARTIKEL.funken_bei(widget)
 
 
 class Atmosphere(QWidget):
@@ -1035,12 +1010,14 @@ class Segmented(QWidget):
         self.value = value
         self.enabled = True
         self.disabled_hint = ""
-        self.font_ = FONTS.f(11)
+        self.font_ = FONTS.f(13)
         metrics = QFontMetricsF(self.font_)
-        self.seg_w = seg_width or int(
-            max(metrics.horizontalAdvance(o) for o in options)) + 40
-        self.setFixedSize(self.seg_w * len(options) + 6, 30)
+        self.seg_w = max(seg_width or 0, int(
+            max(metrics.horizontalAdvance(o) for o in options)) + 32)
+        self.setFixedSize(self.seg_w * len(options) + 6, 36)
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAccessibleName(" / ".join(self.options))
 
     def paintEvent(self, _event):
         p = QPainter(self)
@@ -1061,6 +1038,18 @@ class Segmented(QWidget):
             else:
                 p.setPen(qcolor("text") if i == self.value else qcolor("sec"))
             p.drawText(box, Qt.AlignCenter, label)
+        if self.hasFocus():
+            focus_ring(p, self.rect())
+
+    def keyPressEvent(self, event):
+        step = {Qt.Key_Left: -1, Qt.Key_Right: 1}.get(event.key())
+        j = self.value + step if step else -1
+        if self.enabled and 0 <= j < len(self.options):
+            self.value = j
+            self.update()
+            self.changed.emit(j)
+        else:
+            super().keyPressEvent(event)
 
     def mousePressEvent(self, event):
         if not self.enabled:
@@ -1098,8 +1087,8 @@ class Stepper(QWidget):
     def __init__(self, value: int, parent=None):
         super().__init__(parent)
         self.value = value
-        self.font_ = FONTS.f(12)
-        self.setFixedSize(96, 30)
+        self.font_ = FONTS.f(14)
+        self.setFixedSize(108, 36)
         self.setCursor(Qt.PointingHandCursor)
 
     def paintEvent(self, _event):
@@ -1107,19 +1096,19 @@ class Stepper(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(Qt.NoPen)
         p.setBrush(qcolor("fill"))
-        p.drawRoundedRect(QRectF(0, 0, self.width(), self.height()), 15, 15)
+        p.drawRoundedRect(QRectF(0, 0, self.width(), self.height()), 18, 18)
         p.setFont(self.font_)
         p.setPen(qcolor("text"))
         h = self.height()
-        p.drawText(QRectF(0, 0, 32, h), Qt.AlignCenter, MINUS)
-        p.drawText(QRectF(32, 0, 32, h), Qt.AlignCenter, str(self.value))
-        p.drawText(QRectF(64, 0, 32, h), Qt.AlignCenter, "+")
+        p.drawText(QRectF(0, 0, 36, h), Qt.AlignCenter, MINUS)
+        p.drawText(QRectF(36, 0, 36, h), Qt.AlignCenter, str(self.value))
+        p.drawText(QRectF(72, 0, 36, h), Qt.AlignCenter, "+")
 
     def mousePressEvent(self, event):
         x = event.position().x()
-        if x < 32:
+        if x < 36:
             self.stepped.emit(-1)
-        elif x > 64:
+        elif x > 72:
             self.stepped.emit(1)
 
     def set_value(self, value: int):
@@ -1141,7 +1130,8 @@ class Dropdown(QPushButton):
         self.placeholder = placeholder
         self.setText(f"  {placeholder or self.value}   ⌄")
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedHeight(30)
+        self.setFixedHeight(36)
+        self.setFont(FONTS.f(13))
         self.clicked.connect(self._open)
 
     def _open(self):
@@ -1168,10 +1158,10 @@ def pill(text: str, kind: str = "primary", on_click: Callable | None = None,
     btn = QPushButton(text)
     btn.setObjectName(kind)
     btn.setCursor(Qt.PointingHandCursor)
-    btn.setFixedHeight(30 if small else 38)
+    btn.setFixedHeight(36 if small else 44)
     if kind != "plain":
-        btn.setStyleSheet(f"border-radius: {15 if small else 19}px;")   # Pille; Qt kappt zu grosse Radien nicht
-    btn.setFont(FONTS.f(11 if small else 12))
+        btn.setStyleSheet(f"border-radius: {18 if small else 22}px;")   # Pille; Qt kappt zu grosse Radien nicht
+    btn.setFont(FONTS.f(14, QFont.DemiBold if kind == "primary" else QFont.Normal))
     if on_click:
         btn.clicked.connect(on_click)
     return btn
@@ -1216,6 +1206,16 @@ class Badge(QLabel):
         self.setStyleSheet(
             f"color: {T[self.fg]}; background: {T[self.bg]};"
             f"border-radius: 12px; padding: 4px 12px;")
+
+
+def code_well(text: str) -> QLabel:
+    """Formel oder Code in einem dunklen Code-Well (JetBrains Mono, on-dark)."""
+    lb = QLabel(text)
+    lb.setObjectName("codewell")
+    lb.setFont(FONTS.f(13, mono=True))
+    lb.setWordWrap(True)
+    lb.setTextInteractionFlags(Qt.TextSelectableByMouse)
+    return lb
 
 
 def restyle_labels(root: QWidget):
@@ -1863,8 +1863,8 @@ class ResultView(QScrollArea):
 
         card = QFrame()
         card.setObjectName("stepcard")
-        card.setStyleSheet(f"#stepcard {{ background: {T['fill2']};"
-                           f"border-radius: 12px; }}")
+        card.setStyleSheet(f"#stepcard {{ background: {T['card']}; border: 1px solid {T['line']};"
+                           f"border-radius: {D.RADIUS['md']}px; }}")
         lay = QVBoxLayout(card)
         lay.setContentsMargins(16, 13, 16, 13)
         lay.setSpacing(5)
@@ -1873,7 +1873,7 @@ class ResultView(QScrollArea):
         if step.detail:
             # \xrightarrow{A} kennt tex_to_text nicht; als —A→ lesbar machen.
             detail = re.sub(r"\\xrightarrow(\S+)", r"—\1→", tex_to_text(step.detail))
-            lay.addWidget(wrapped(detail, 450, 11, "sec"))
+            lay.addWidget(code_well(detail))
         if step.items:
             # Breite Matrizen (Punktlisten) nebeneinander passen nicht in die
             # Karte; dann stehen die Grössen untereinander.
@@ -1897,13 +1897,19 @@ class ResultView(QScrollArea):
         card = QFrame()
         card.setObjectName("rescard")
         card.setStyleSheet(f"#rescard {{ background: {T['blue_soft']};"
-                           f"border-radius: 12px; }}")
-        lay = QHBoxLayout(card)
-        lay.setContentsMargins(16, 13, 16, 13)
-        lay.setSpacing(20)
-        for name, obj in highlights:
-            lay.addLayout(self._item(name, obj, decimal, big=True))
-        lay.addStretch(1)
+                           f"border-radius: {D.RADIUS['md']}px; }}")
+        outer = QVBoxLayout(card)
+        outer.setContentsMargins(16, 13, 16, 13)
+        outer.setSpacing(10)
+        outer.addWidget(label("Ergebnis", 12, "ter", weight=QFont.DemiBold))
+        # Höchstens drei Grössen nebeneinander, sonst wird die Karte breiter als die Spalte.
+        for k in range(0, len(highlights), 3):
+            lay = QHBoxLayout()
+            lay.setSpacing(20)
+            for name, obj in highlights[k:k + 3]:
+                lay.addLayout(self._item(name, obj, decimal, big=True))
+            lay.addStretch(1)
+            outer.addLayout(lay)
         return card
 
     def _item(self, name: str, obj, decimal: bool, big: bool = False):
@@ -1932,7 +1938,9 @@ class ResultView(QScrollArea):
                 mini = scroll
             row.addWidget(mini, 0, Qt.AlignVCenter)
         else:
-            row.addWidget(label(fmt(obj, decimal), 13 if big else 12,
+            text = (fmt(obj, decimal) if isinstance(obj, (int, Fraction)) and not isinstance(obj, bool)
+                    else f"{obj:.6g}" if isinstance(obj, float) else tex_to_text(str(obj)))
+            row.addWidget(label(text, 13 if big else 12,
                                 weight=QFont.DemiBold if big else QFont.Normal),
                           0, Qt.AlignVCenter)
         return row
@@ -2211,6 +2219,9 @@ class MethodsPage(QWidget):
         from lialkit.rechnen.inverse import inverse
         from lialkit.rechnen.solving import rank
 
+        if self.method == "det" and self.size == 3:
+            from lialkit.grafik.anim_3d import job_from_determinante
+            return job_from_determinante(self.matrix(), quality=quality)
         if self.method == "det":
             return ("Die Determinante entsteht ohne Zwischenmatrizen — "
                     "Sarrus und Laplace rechnen in einer Summe. Anschaulich "
@@ -2256,7 +2267,17 @@ class MethodsPage(QWidget):
             show_view(self, 1)
             return
         try:
-            if self.size == 2:
+            from lialkit.grafik import plots_3d
+            if self.method == "lu":
+                figure = plots_3d.plot_lr(A)
+                hint = "Oben die Eliminationsschritte bis R, unten P·A = L·R."
+            elif self.method == "inverse" and self.size in (2, 3):
+                figure = plots_3d.plot_inverse(A)
+                hint = "Links x → y = A·x, rechts y → x = A⁻¹·y zurück."
+            elif self.method == "det" and self.size in (2, 3):
+                figure = plots_3d.plot_determinante(A)
+                hint = "|det A| ist Fläche bzw. Volumen; das Vorzeichen sagt, ob die Orientierung bleibt."
+            elif self.size == 2:
                 figure = plots.plot_transformation(A)
                 hint = "Die Fläche des Parallelogramms ist |det A|."
             elif self.size == 3:
@@ -2354,6 +2375,8 @@ def theme_figure(figure):
                 # Dunkelmodus unsichtbar. Gemerkt, damit der Rückwechsel klappt.
                 child._lk_ink = True
                 child.set_color(text)
+        for child in list(ax.lines) + list(ax.texts) + list(ax.collections) + list(ax.patches):
+            _umfaerben(child)
         legend = ax.get_legend()
         if legend is not None:
             legend.get_frame().set_facecolor(card)
@@ -2369,6 +2392,39 @@ def theme_figure(figure):
                     handle.set_color(text)
 
 
+# Auf der dunklen Karte (#202020) sind Tinte und Charcoal zu kontrastarm: umfärben.
+_DUNKEL = {D.INK: D.ON_DARK, D.CHARCOAL: D.STONE, D.BODY: D.STONE, "#000000": D.ON_DARK}
+
+
+def _umfaerben(artist):
+    """Tinte/Charcoal je nach Thema hell oder dunkel; die Originalfarbe bleibt gemerkt."""
+    from matplotlib.colors import to_hex, to_rgb
+    for get, put in (("get_color", "set_color"), ("get_edgecolor", "set_edgecolor"),
+                     ("get_facecolor", "set_facecolor")):
+        if not hasattr(artist, get) or not hasattr(artist, put):
+            continue
+        key = "_lk_" + get
+        try:
+            if not hasattr(artist, key):
+                c = getattr(artist, get)()
+                arr = list(c) if hasattr(c, "__len__") and not isinstance(c, str) else [c]
+                if len(arr) and hasattr(arr[0], "__len__") and not isinstance(arr[0], str):
+                    if len(arr) != 1:
+                        continue                      # viele Farben: so lassen
+                    arr = arr[0]
+                    c = tuple(arr)
+                setattr(artist, key, c)
+            orig = getattr(artist, key)
+            hexc = to_hex(orig, keep_alpha=False).lower()
+            if hexc not in _DUNKEL:
+                continue
+            alpha = orig[3] if isinstance(orig, tuple) and len(orig) == 4 else None
+            neu = _DUNKEL[hexc] if T["dark"] else hexc
+            getattr(artist, put)(neu if alpha is None else (*to_rgb(neu), alpha))
+        except Exception:
+            continue
+
+
 class PlotCanvas(QWidget):
     """
     Eine Zeichnung im Fenster selbst, nicht im Browser.
@@ -2382,6 +2438,7 @@ class PlotCanvas(QWidget):
         super().__init__(parent)
         self.canvas = None
         self.figure = None
+        self.canvases, self.figures = [], []
         self.lay = QVBoxLayout(self)
         self.lay.setContentsMargins(0, 0, 0, 0)
         self.lay.setSpacing(10)
@@ -2400,19 +2457,25 @@ class PlotCanvas(QWidget):
         return True
 
     def show_figure(self, figure, hint: str = ""):
-        """Zeigt eine Matplotlib-Figur; die vorige wird freigegeben."""
+        """Zeigt eine Matplotlib-Figur (oder eine Liste untereinander); die vorige wird freigegeben."""
         from matplotlib.backends.backend_qtagg import FigureCanvas
 
         self.clear()
-        theme_figure(figure)
-        self.figure = figure
-        self.canvas = FigureCanvas(figure)
-        self.canvas.setMinimumHeight(340)
-        self.canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        figures = figure if isinstance(figure, (list, tuple)) else [figure]
+        self.figures = list(figures)
+        self.figure = self.figures[0]
         self.empty.hide()
-        self.lay.insertWidget(0, self.canvas, 1)
-        self.canvas.draw_idle()
+        for k, fig in enumerate(self.figures):
+            theme_figure(fig)
+            canvas = FigureCanvas(fig)
+            canvas.setMinimumHeight(340 if len(self.figures) == 1 else 300)
+            canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            self.lay.insertWidget(k, canvas, 1)
+            canvas.draw_idle()
+            self.canvases.append(canvas)
+        self.canvas = self.canvases[0]
         self.hint.setText(hint)
+        QTimer.singleShot(60, lambda: funken_bei(self.canvas) if self.canvas else None)
 
     def show_message(self, text: str):
         self.clear()
@@ -2421,20 +2484,22 @@ class PlotCanvas(QWidget):
         self.hint.setText("")
 
     def clear(self):
-        if self.canvas is not None:
-            self.canvas.hide()
-            self.canvas.setParent(None)
-            self.canvas.deleteLater()
-            self.canvas = None
-        if self.figure is not None:
+        for canvas in getattr(self, "canvases", []):
+            canvas.hide()
+            canvas.setParent(None)
+            canvas.deleteLater()
+        import sys as _sys
+        if getattr(self, "figures", None) and "matplotlib.pyplot" in _sys.modules:
             import matplotlib.pyplot as plt
-            plt.close(self.figure)
-            self.figure = None
+            for fig in self.figures:
+                plt.close(fig)
+        self.canvases, self.figures = [], []
+        self.canvas = self.figure = None
 
     def restyle(self):
-        if self.figure is not None and self.canvas is not None:
-            theme_figure(self.figure)
-            self.canvas.draw_idle()
+        for fig, canvas in zip(self.figures, self.canvases):
+            theme_figure(fig)
+            canvas.draw_idle()
 
 
 class ChecksWorker(QObject):
@@ -3225,6 +3290,9 @@ class VectorsPage(QWidget):
         if self.op == "normieren" and not u.is_zero():
             return plots.plot_vectors(u, u.normalized(), labels=["a", "a⁰"],
                                       interactive=interactive)
+        if self.op == "cross" and self.dim == 3 and not interactive:
+            from lialkit.grafik.plots_3d import plot_kreuzprodukt
+            return plot_kreuzprodukt(u, v)
         if self.op == "cross":
             return plots.plot_vectors(u, v, u.cross(v),
                                       labels=["u", "v", "u \u00d7 v"],
@@ -3724,6 +3792,13 @@ class MapsPage(QWidget):
                 self.center_edit.text() if self.op == "center" else None)
 
     def build_job(self, _scene: str, quality: str):
+        if self.op == "center":
+            from lialkit.grafik.anim_sw79 import job_drehzentrum
+            P = self.points()
+            c = parse_center(self.center_edit.text())
+            return job_drehzentrum(self.slot_a.matrix(), c, list(zip(P.rows[0], P.rows[1])),
+                                   f"M = T(c)·A·T(−c), c = ({fmt(c[0])}, {fmt(c[1])})",
+                                   quality=quality)
         got = self.matrix_to_draw()
         if isinstance(got, str):
             return got
@@ -4514,12 +4589,69 @@ class MoviePlayer(QWidget):
 # Hauptfenster
 # ==========================================================================
 
+# Navigation: (Gruppe, [(Eintrag, Ziel)]); Ziel = Seite[:Rechnung bzw. Verfahren-Index]
+NAV = [
+    ("", [("Start", "start")]),
+    ("SW 1–3 · Gauss & LR", [("Gauss-Elimination", "gauss"), ("Drei Ebenen", "gauss_raum"),
+                             ("LR-Zerlegung", "methods:0")]),
+    ("SW 4 · Inverse & Determinante", [("Inverse", "methods:1"), ("Determinante", "methods:2"),
+                                       ("Rang", "methods:3")]),
+    ("SW 1, 6 · Vektoren", [("Vektoren", "vectors"), ("Vektoren im Raum", "vektoren_raum")]),
+    ("SW 5, 6 · Abbildungen", [("Abbildungen", "maps"), ("Abbildungen im Raum", "abbildungen_raum")]),
+    ("SW 7 · Skalarprodukt & homogen", [
+        ("Skalarprodukt", "vectors:Skalarprodukt mit Winkel und Projektion"),
+        ("Orthogonal prüfen", "abbildungen_raum:Orthogonal prüfen"),
+        ("Homogene Koordinaten", "abbildungen_raum:Drehung um Achse")]),
+    ("SW 8, 9 · Regression & Projektion", [("Regression", "regression"),
+                                           ("Projektion im Raum", "projektion_raum")]),
+    ("SW 10 · Eigenwerte", [("Eigenwerte", "eigen")]),
+    ("SW 11 · Diagonalisierung", [("Diagonalisierung", "diag")]),
+    ("SW 12 · Singulärwertzerlegung", [("SVD", "svd")]),
+    ("Üben", [("Aufgaben", "aufgaben")]),
+]
+NAV_FLAT = [e for _, entries in NAV for e in entries]
+
+
+class EinstellungenDialog(QDialog):
+    """Partikel an/aus und »Bewegung reduzieren«; gespeichert in QSettings."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QCheckBox
+        self.setWindowTitle("Einstellungen")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.setSpacing(12)
+        lay.addWidget(label("Einstellungen", 24, weight=QFont.Bold, display=True))
+        self.cb_an = QCheckBox("Partikel-Effekte (Funken, Staub)")
+        self.cb_ruhig = QCheckBox("Bewegung reduzieren")
+        for cb, on in ((self.cb_an, PARTIKEL is None or PARTIKEL.an),
+                       (self.cb_ruhig, PARTIKEL is not None and PARTIKEL.ruhig)):
+            cb.setFont(FONTS.f(14))
+            cb.setChecked(on)
+            lay.addWidget(cb)
+        lay.addWidget(label("Startwert für »Bewegung reduzieren« ist die Systemeinstellung "
+                            "(macOS: Bedienungshilfen → Anzeige).", 12, "ter", wrap=True))
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(pill("Fertig", "primary", self.accept))
+        lay.addLayout(row)
+        self.accepted.connect(self._save)
+
+    def _save(self):
+        einst = QSettings("lialkit", "app")
+        einst.setValue("partikel", self.cb_an.isChecked())
+        einst.setValue("ruhig", self.cb_ruhig.isChecked())
+        if PARTIKEL is not None:
+            PARTIKEL.an, PARTIKEL.ruhig = self.cb_an.isChecked(), self.cb_ruhig.isChecked()
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Gauss-Elimination")
-        self.resize(1240, 880)
-        self.setMinimumSize(1180, 560)  # schmaler passt die Navigationsleiste nicht
+        self.setWindowTitle("lialkit — Lineare Algebra")
+        self.resize(1360, 900)
+        self.setMinimumSize(1180, 680)  # Leiste 256 + zwei Spalten
 
         self.jordan = False
         self.decimal = False
@@ -4549,50 +4681,80 @@ class MainWindow(QMainWindow):
 
         self._build()
         self.toasts = ToastArea(self.centralWidget())
+        global PARTIKEL
+        from partikel import PartikelOverlay
+        PARTIKEL = PartikelOverlay(self.centralWidget())
+        einst = QSettings("lialkit", "app")
+        PARTIKEL.an = einst.value("partikel", True, type=bool)
+        PARTIKEL.ruhig = einst.value("ruhig", PARTIKEL.ruhig, type=bool)
+        if einst.value("dunkel", False, type=bool):
+            T.clear()
+            T.update(DARK)
+            self.seg_theme.set_value(1)
         self.apply_theme()
         self.render()
+        self.navigate("Start")
 
     # -- Aufbau -----------------------------------------------------------
 
     def _build(self):
         central = QWidget()
         self.setCentralWidget(central)
-        outer = QVBoxLayout(central)
+        outer = QHBoxLayout(central)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # Navigationsleiste
-        self.nav = QWidget()
-        self.nav.setObjectName("nav")
-        self.nav.setFixedHeight(56)
-        nav_lay = QHBoxLayout(self.nav)
-        nav_lay.setContentsMargins(24, 0, 24, 0)
-        self.brand = label("lialkit", 13, weight=QFont.DemiBold)
-        nav_lay.addWidget(self.brand)
-        nav_lay.addSpacing(18)
-        self.seg_page = Segmented(["Gauss", "Verfahren", "Vektoren", "Abbildungen",
-                                   "Regression"],
-                                  0, seg_width=100)
-        self.seg_page.changed.connect(self.set_page)
-        nav_lay.addWidget(self.seg_page)
-        nav_lay.addStretch(1)
-        self.seg_mode = Segmented(["Gauss", "Gauss-Jordan"], 0)
-        self.seg_mode.disabled_hint = ("Gilt nur für die Gauss-Seite.")
-        self.seg_mode.changed.connect(self.set_mode)
-        nav_lay.addWidget(self.seg_mode)
-        nav_lay.addSpacing(10)
-        self.seg_theme = Segmented(["Hell", "Dunkel"], 0)
+        # Seitenleiste: nach Semesterwochen gruppiert (NAV)
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("sidebar")
+        self.sidebar.setFixedWidth(256)
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(16, 20, 16, 16)
+        side.setSpacing(0)
+        brand = QHBoxLayout()
+        self.brand = label("lialkit", 24, weight=QFont.Bold, display=True)
+        brand.addWidget(self.brand)
+        brand.addStretch(1)
+        brand.addWidget(pill("Hilfe", "plain", self.show_help, small=True))
+        side.addLayout(brand)
+        side.addSpacing(12)
+        navscroll = QScrollArea()
+        navscroll.setWidgetResizable(True)
+        navscroll.setFrameShape(QFrame.NoFrame)
+        navscroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        host = QWidget()
+        host.setObjectName("sidehost")
+        navscroll.setWidget(host)
+        nl = QVBoxLayout(host)
+        nl.setContentsMargins(0, 0, 4, 0)
+        nl.setSpacing(2)
+        self.nav_buttons: dict[str, QPushButton] = {}
+        for group, entries in NAV:
+            if group:
+                nl.addSpacing(14)
+                nl.addWidget(label(group, 12, "ter", weight=QFont.DemiBold))
+                nl.addSpacing(4)
+            for name, _target in entries:
+                b = pill(name, "navitem", lambda _=False, n=name: self.navigate(n), small=True)
+                b.setCheckable(True)
+                b.setFont(FONTS.f(14))
+                self.nav_buttons[name] = b
+                nl.addWidget(b)
+        nl.addStretch(1)
+        side.addWidget(navscroll, 1)
+        side.addSpacing(12)
+        self.seg_theme = Segmented(["Hell", "Dunkel"], 0, seg_width=104)
         self.seg_theme.changed.connect(self.set_theme)
-        nav_lay.addWidget(self.seg_theme)
-        nav_lay.addSpacing(6)
-        nav_lay.addWidget(pill("Hilfe", "plain", self.show_help, small=True))
-        outer.addWidget(self.nav)
+        side.addWidget(self.seg_theme)
+        side.addSpacing(8)
+        side.addWidget(pill("Einstellungen", "secondary", self.show_settings, small=True))
+        outer.addWidget(self.sidebar)
 
         self.hairline = QFrame()
-        self.hairline.setFixedHeight(1)
+        self.hairline.setFixedWidth(1)
         outer.addWidget(self.hairline)
 
-        # Drei Seiten im Stapel; die Leiste oben schaltet um.
+        # Die Seiten im Stapel; die Leiste links schaltet um.
         self.stack = QStackedWidget()
         outer.addWidget(self.stack, 1)
 
@@ -4610,12 +4772,19 @@ class MainWindow(QMainWindow):
         page_lay.setContentsMargins(32, 30, 32, 34)
         page_lay.setSpacing(0)
 
-        self.hero = label("Lineare Gleichungssysteme, Zeile für Zeile.", 38,
+        page_lay.addWidget(label("SW 2 · Gauss & LR", 12, "ter", weight=QFont.DemiBold))
+        page_lay.addSpacing(4)
+        head = QHBoxLayout()
+        self.hero = label("Lineare Gleichungssysteme, Zeile für Zeile.", 40,
                           weight=QFont.Bold, display=True, wrap=True)
-        page_lay.addWidget(self.hero)
+        head.addWidget(self.hero, 1)
+        self.seg_mode = Segmented(["Gauss", "Gauss-Jordan"], 0)
+        self.seg_mode.changed.connect(self.set_mode)
+        head.addWidget(self.seg_mode, 0, Qt.AlignTop)
+        page_lay.addLayout(head)
+        page_lay.addSpacing(8)
         self.lede = label("Matrix eingeben und selbst umformen – oder jeden "
-                          "Schritt vorschlagen lassen.", 14, "sec", display=True,
-                          wrap=True)
+                          "Schritt vorschlagen lassen.", 16, "sec", wrap=True)
         page_lay.addWidget(self.lede)
         page_lay.addSpacing(24)
 
@@ -4639,18 +4808,54 @@ class MainWindow(QMainWindow):
         self._build_history_card(right)
         right.addStretch(1)
 
+        from seiten import rechnungen as R
+        from seiten.aufgaben import AufgabenSeite
+        from seiten.rechner import RechnerSeite
+        from seiten.start import StartSeite
+
         self.page_methods = MethodsPage(self)
         self.page_vectors = VectorsPage(self)
         self.page_maps = MapsPage(self)
         self.page_regression = RegressionPage(self)
-        for page in (self.page_methods, self.page_vectors, self.page_maps,
-                     self.page_regression):
+        self.page_start = StartSeite()
+        self.page_start.gehe.connect(self.navigate)
+        self.page_gauss_raum = RechnerSeite(self, "SW 2 · Gauss & LR", "Drei Ebenen im Raum",
+                                            "Ein LGS mit drei Unbekannten als drei Ebenen — die "
+                                            "Lösungsmenge ist ihr Schnitt.", R.GAUSS_RAUM)
+        self.page_vektoren_raum = RechnerSeite(self, "SW 1, 6, 7 · Vektoren", "Vektoren im Raum",
+                                               "Linearkombination mit eigenen Vektoren, Vektorprodukt, "
+                                               "Gerade und Ebene, dyadisches Produkt.", R.VEKTOREN_RAUM)
+        self.page_abbildungen_raum = RechnerSeite(
+            self, "SW 6, 7 · Abbildungen, homogene Koordinaten", "Abbildungen im Raum",
+            "3×3-Abbildungen, orthogonale Matrizen, Drehung um eine Achse und das F auf dem Würfel.",
+            R.ABBILDUNGEN_RAUM)
+        self.page_projektion_raum = RechnerSeite(
+            self, "SW 8, 9 · Regression & Projektion", "Projektion im Raum",
+            "b auf den Spaltenraum projizieren, Normalmatrix und die Regressionsebene.",
+            R.PROJEKTION_RAUM)
+        self.page_eigen = RechnerSeite(self, "SW 10", "Eigenwerte",
+                                       "Ax = λx: charakteristische Gleichung, Eigenvektoren, "
+                                       "Spektralzerlegung.", R.EIGEN)
+        self.page_diag = RechnerSeite(self, "SW 11", "Diagonalisierung",
+                                      "A = VΛV⁻¹, positiv definite Matrizen, Potenzen und Markov-Ketten.",
+                                      R.DIAGONALISIERUNG)
+        self.page_svd = RechnerSeite(self, "SW 12", "Singulärwertzerlegung",
+                                     "A = UΣVᵀ: Drehung, Streckung, Drehung — und Bilder komprimieren.",
+                                     R.SVD)
+        self.page_aufgaben = AufgabenSeite(self)
+        self.pages = ["page_methods", "page_vectors", "page_maps", "page_regression",
+                      "page_start", "page_gauss_raum", "page_vektoren_raum",
+                      "page_abbildungen_raum", "page_projektion_raum", "page_eigen",
+                      "page_diag", "page_svd", "page_aufgaben"]
+        for name in self.pages:
+            page = getattr(self, name)
             holder = QScrollArea()
             holder.setObjectName("page")
             holder.setWidgetResizable(True)
             holder.setFrameShape(QFrame.NoFrame)
             holder.setWidget(page)
-            Atmosphere(page)
+            if name != "page_start":
+                Atmosphere(page)
             self.stack.addWidget(holder)
 
     def _build_matrix_card(self, parent_layout):
@@ -4762,17 +4967,7 @@ class MainWindow(QMainWindow):
             self.bar.addLayout(row2)
 
     def _clear_layout(self, lay):
-        """Entfernt alle Kinder sofort — deleteLater allein lässt sie sichtbar."""
-        while lay.count():
-            item = lay.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.hide()
-                widget.setParent(None)
-                widget.deleteLater()
-            elif item.layout():
-                self._clear_layout(item.layout())
-                item.layout().deleteLater()
+        clear_layout(lay)
 
     def _build_ops_card(self, parent_layout):
         self.card_ops = Card()
@@ -4967,44 +5162,84 @@ class MainWindow(QMainWindow):
     # -- Aussehen ---------------------------------------------------------
 
     def apply_theme(self):
+        ring = D.RING_FOCUS
         sheet = f"""
         QWidget {{ color: {T['text']}; }}
         QMainWindow, #page, QStackedWidget {{ background: {T['bg']}; }}
         QScrollArea {{ background: transparent; }}
         #reshost {{ background: transparent; }}
-        #nav {{ background: {T['nav']}; }}
-        #card {{ background: {T['card']}; border-radius: 16px;
+        #sidebar, #sidehost {{ background: {T['nav']}; }}
+        #card {{ background: {T['card']}; border-radius: {D.RADIUS['md']}px;
                  border: 1px solid {T['line']}; }}
-        #hint, #preview {{ background: {T['fill2']}; border-radius: 12px; }}
+        #tile {{ background: {T['card']}; border-radius: {D.RADIUS['md']}px;
+                 border: 1px solid {T['line']}; }}
+        #tile:hover {{ border: 1px solid {T['text']}; }}
+        #tile:focus {{ border: 2px solid {ring}; }}
+        #codewell {{ background: {D.SURFACE_DARK if not T['dark'] else D.SURFACE_DEEP};
+                     color: {D.ON_DARK}; border-radius: {D.RADIUS['sm']}px; padding: 8px 12px;
+                     border: 1px solid {T['line'] if T['dark'] else D.SURFACE_DARK}; }}
+        #hint, #preview {{ background: {T['fill2']}; border-radius: {D.RADIUS['md']}px; }}
         #preview {{ padding: 13px 15px; color: {T['text']}; }}
-        #histhost {{ background: {T['fill2']}; border-radius: 12px; }}
+        #histhost {{ background: {T['fill2']}; border-radius: {D.RADIUS['md']}px; }}
         #histrow {{ background: transparent; border-radius: 8px; }}
         #histrow:hover {{ background: {T['fill']}; }}
         #histrow_on {{ background: {T['blue_soft']}; border-radius: 8px; }}
+        QPushButton {{ outline: none; }}
         QPushButton#primary {{ background: {T['blue']}; color: {T['on_blue']};
-            border: none; border-radius: 19px; padding: 0 22px; }}
+            border: 2px solid transparent; padding: 0 24px; }}
         QPushButton#primary:hover {{ background: {T['blue_hi']}; }}
-        QPushButton#primary:pressed {{ background: {T['blue_hi']}; padding-top: 1px; }}
+        QPushButton#primary:pressed {{ background: {T['blue_hi']}; }}
+        QPushButton#primary:focus {{ border: 2px solid {ring}; }}
         QPushButton#primary:disabled {{ background: {T['fill']};
             color: {T['ter']}; }}
-        QPushButton#secondary {{ background: transparent; color: {T['text']};
-            border: 1px solid {T['line2']}; border-radius: 19px; padding: 0 18px; }}
-        QPushButton#secondary:hover {{ background: {T['fill']}; }}
+        QPushButton#secondary, QPushButton#chip {{ background: transparent; color: {T['text']};
+            border: 1px solid {T['line2']}; padding: 0 18px; }}
+        QPushButton#chip {{ text-align: left; }}
+        QPushButton#secondary:hover, QPushButton#chip:hover {{ background: {T['fill']}; }}
         QPushButton#secondary:pressed {{ background: {T['line']}; }}
+        QPushButton#secondary:focus, QPushButton#chip:focus {{ border: 2px solid {ring}; }}
         QPushButton#secondary:disabled {{ color: {T['ter']}; border-color: {T['hair']}; }}
+        QPushButton#chip:checked {{ background: {T['blue']}; color: {T['on_blue']};
+            border: 1px solid {T['blue']}; }}
+        QPushButton#navitem {{ background: transparent; color: {T['sec']}; border: 2px solid transparent;
+            border-radius: 18px; padding: 0 14px; text-align: left; }}
+        QPushButton#navitem:hover {{ background: {T['fill']}; color: {T['text']}; }}
+        QPushButton#navitem:focus {{ border: 2px solid {ring}; }}
+        QPushButton#navitem:checked {{ background: {T['card']}; color: {T['blue']};
+            border: 1px solid {T['line']}; font-weight: 600; }}
+        QPushButton#hero {{ background: {D.INK}; color: {D.ON_DARK}; border: 2px solid transparent;
+            padding: 0 24px; }}
+        QPushButton#hero:hover {{ background: {D.SURFACE_DEEP}; }}
+        QPushButton#hero:focus, QPushButton#heroghost:focus {{ border: 2px solid {D.ON_DARK}; }}
+        QPushButton#heroghost {{ background: transparent; color: {D.ON_DARK};
+            border: 1px solid {D.ON_DARK}; padding: 0 22px; }}
+        QPushButton#heroghost:hover {{ background: rgba(255,255,255,0.12); }}
         QPushButton#plain {{ background: transparent; color: {T['blue']};
             border: none; padding: 0 10px; }}
         QPushButton#plain:hover {{ text-decoration: underline; }}
+        QPushButton#plain:focus {{ text-decoration: underline; }}
         QPushButton#plain:disabled {{ color: {T['ter']}; }}
         QPushButton#dropdown {{ background: {T['fill']}; color: {T['text']};
-            border: none; border-radius: 8px; padding: 0 10px; text-align: left; }}
+            border: 2px solid transparent; border-radius: 18px; padding: 0 14px; text-align: left; }}
         QPushButton#dropdown:hover {{ background: {T['line']}; }}
-        QLineEdit#cell {{ background: {T['entry']}; color: {T['text']};
+        QPushButton#dropdown:focus {{ border: 2px solid {ring}; }}
+        QLineEdit#cell, QLineEdit#field {{ background: {T['entry']}; color: {T['text']};
             border: 1px solid {T['line2']}; border-radius: 8px; padding: 0 6px;
             selection-background-color: {T['blue']}; }}
+        QLineEdit#field {{ border-radius: 20px; padding: 0 16px; }}
         QLineEdit#cell:focus {{ border: 2px solid {T['text']}; padding: 0 5px; }}
+        QLineEdit#field:focus {{ border: 2px solid {ring}; padding: 0 15px; }}
+        QCheckBox {{ spacing: 10px; color: {T['text']}; background: transparent; }}
+        QCheckBox::indicator {{ width: 18px; height: 18px; border-radius: 9px;
+            border: 1px solid {T['line2']}; background: {T['entry']}; }}
+        QCheckBox::indicator:checked {{ background: {T['blue']}; border: 1px solid {T['blue']}; }}
+        QCheckBox:focus {{ color: {T['blue']}; }}
+        QListWidget {{ background: transparent; border: none; outline: none; }}
+        QListWidget::item {{ padding: 8px 12px; border-radius: 18px; color: {T['text']}; }}
+        QListWidget::item:hover {{ background: {T['fill']}; }}
+        QListWidget::item:selected {{ background: {T['blue']}; color: {T['on_blue']}; }}
         QMenu {{ background: {T['card']}; color: {T['text']};
-            border: 1px solid {T['line']}; border-radius: 12px; padding: 5px; }}
+            border: 1px solid {T['line']}; border-radius: {D.RADIUS['md']}px; padding: 5px; }}
         QMenu::item {{ padding: 6px 22px; border-radius: 8px; }}
         QMenu::item:selected {{ background: {T['blue']}; color: {T['on_blue']}; }}
         QToolTip {{ background: {T['card']}; color: {T['text']};
@@ -5020,14 +5255,16 @@ class MainWindow(QMainWindow):
             border-radius: 4px; min-width: 40px; }}
         QDialog {{ background: {T['card']}; }}
         QProgressBar#progress {{ background: {T['fill']}; border: none;
-            border-radius: 4px; }}
+            border-radius: 3px; }}
         QProgressBar#progress::chunk {{ background: {T['blue']};
-            border-radius: 4px; }}
+            border-radius: 3px; }}
         """
         self.setStyleSheet(sheet)
         if hasattr(self, "anim_orb"):   # apply_theme läuft schon vor dem Bau der Karte
             self.anim_orb.set_colors([T['blue_hi'], T['text'], T['sec']])
         self.hairline.setStyleSheet(f"background: {T['line']};")
+        if PARTIKEL is not None:
+            PARTIKEL.raise_()
         for atmos in self.findChildren(Atmosphere):
             atmos.restyle()
         for card in (self.card_matrix, self.card_ops, self.card_hist,
@@ -5035,7 +5272,7 @@ class MainWindow(QMainWindow):
             card.restyle()
         if self.anim_ready:
             self.player.restyle()
-        for name in ("page_methods", "page_vectors", "page_maps", "page_regression"):
+        for name in getattr(self, "pages", []):
             page = getattr(self, name, None)
             if page is not None:
                 page.restyle()
@@ -5043,20 +5280,57 @@ class MainWindow(QMainWindow):
 
     # -- Zustandswechsel --------------------------------------------------
 
-    def set_page(self, index: int):
-        """
-        Zwischen Gauss, Verfahren, Vektoren, Abbildungen und Regression umschalten.
+    def page_index(self, name: str) -> int:
+        """Stapel-Index einer Seite: 0 = Gauss, dann self.pages in Reihenfolge."""
+        return 0 if name == "gauss" else self.pages.index(f"page_{name}") + 1
 
-        Gauss gegen Gauss-Jordan betrifft nur die erste Seite; auf den
-        anderen bleibt die Leiste stehen, aber blass und stumm.
-        """
+    def set_page(self, index: int):
+        """Seite im Stapel zeigen; die Leiste markiert den ersten passenden Eintrag."""
         changed = self.stack.currentIndex() != index
         self.stack.setCurrentIndex(index)
-        self.seg_mode.set_enabled(index == 0)
+        if not any(b.isChecked() and self._nav_index(n) == index for n, b in self.nav_buttons.items()):
+            first = next((n for n, _ in NAV_FLAT if self._nav_index(n) == index), None)
+            for n, b in self.nav_buttons.items():
+                b.setChecked(n == first)
         if changed and self.isVisible():
             fade_in(self.stack.currentWidget())
+            QTimer.singleShot(30, self._staub)
+
+    def _nav_index(self, name: str) -> int:
+        return self.page_index(dict(NAV_FLAT)[name].split(":")[0])
+
+    def navigate(self, name: str):
+        """Einen Eintrag der Leiste öffnen (Seite und, falls angegeben, die Rechnung darauf)."""
+        target = dict(NAV_FLAT)[name]
+        page, _, arg = target.partition(":")
+        for n, b in self.nav_buttons.items():
+            b.setChecked(n == name)
+        self.set_page(self.page_index(page))
+        if not arg:
+            return
+        widget = getattr(self, f"page_{page}")
+        if page == "methods":
+            widget.seg_method.set_value(int(arg))
+            widget.set_method(int(arg))
+        else:
+            widget.set_op(arg)
+
+    def _staub(self):
+        """Staub sammelt sich beim Seitenwechsel zur Form: λ auf dem Hero-Band, sonst ein Vektorpfeil."""
+        if PARTIKEL is None:
+            return
+        if self.stack.currentIndex() == self.page_index("start"):
+            PARTIKEL.staub("lambda", self.page_start.form_mitte(), groesse=1.6, hell=True, n=150)
+        else:
+            top = self.stack.mapTo(self, self.stack.rect().topRight())
+            PARTIKEL.staub("pfeil", QPointF(top.x() - 130, top.y() + 64), groesse=0.9, n=90)
+
+    def show_settings(self):
+        EinstellungenDialog(self).exec()
 
     def set_theme(self, index: int):
+        QSettings("lialkit", "app").setValue("dunkel", bool(index))
+        self.seg_theme.set_value(index)
         T.clear()
         T.update(DARK if index else LIGHT)
         self.apply_theme()
