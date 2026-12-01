@@ -116,7 +116,7 @@ def plot_projektion_raum(A, b, titel: str = "", groesse: float = 6.0):
         s, t = np.meshgrid(np.linspace(-0.4, 1.4, 6), np.linspace(-0.4, 1.4, 6))
         k = max(np.abs(pp).max() / max(np.linalg.norm(a[0]), np.linalg.norm(a[1]), 1e-9), 1.0)
         ebene = [k * (s * a[0][i] + t * a[1][i]) for i in range(3)]
-        ax.plot_surface(*ebene, color=D.LAVENDER, alpha=0.35, linewidth=0)
+        ax.plot_surface(*ebene, color=D.STONE, alpha=0.35, linewidth=0)
     else:
         g = np.array([-0.3, 1.0 + np.linalg.norm(pp) / np.linalg.norm(a[0])])
         ax.plot(*(np.outer(g, a[0]).T), color=GREY, lw=1, ls=":")
@@ -160,7 +160,7 @@ def plot_regressionsebene(X, y, titel: str = "", groesse: float = 6.0):
     pad1, pad2 = 0.1 * np.ptp(x1) or 0.5, 0.1 * np.ptp(x2) or 0.5
     g1, g2 = np.meshgrid(np.linspace(x1.min() - pad1, x1.max() + pad1, 8),
                          np.linspace(x2.min() - pad2, x2.max() + pad2, 8))
-    ax.plot_surface(g1, g2, b0 + b1 * g1 + b2 * g2, color=D.LAVENDER, alpha=0.35, linewidth=0)
+    ax.plot_surface(g1, g2, b0 + b1 * g1 + b2 * g2, color=D.STONE, alpha=0.35, linewidth=0)
     for a, b, c, d in zip(x1, x2, ys, yh):
         ax.plot([a, a], [b, b], [c, d], color=GREY, lw=1.2, ls="--")
     ax.scatter(x1, x2, yh, color=INK, s=14, depthshade=False, label="ŷ auf der Ebene")
