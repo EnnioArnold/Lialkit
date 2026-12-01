@@ -31,6 +31,15 @@ def _spaltenmatrix(A) -> Matrix:
     return A.coefficients() if A.augmented else A
 
 
+def _summe(terme, decimal: bool = False) -> str:
+    """'5 a_1 - 3 a_2' statt '5 a_1 + -3 a_2'."""
+    out = ""
+    for k, (z, name) in enumerate(terme):
+        t = tex_number(abs(z), decimal) + (f"\\,{name}" if name else "")
+        out += (("-" if z < 0 else "") + t) if k == 0 else ((" - " if z < 0 else " + ") + t)
+    return out
+
+
 def _invers_AtA(A: Matrix) -> tuple[Matrix, Matrix]:
     """(AᵀA, (AᵀA)⁻¹); ValueError, wenn die Spalten linear abhängig sind (Folie 22)."""
     AtA = A.T @ A
@@ -70,7 +79,8 @@ def projektionsmatrix(A, decimal: bool = False) -> ProjektionsmatrixResult:
     steps = []
     if A.n == 1:
         a = A.column(0)
-        steps.append(Step("Projektion auf einen Vektor", detail=r"P = \frac{1}{a^T a}\, a\,a^T",
+        steps.append(Step("Projektion auf einen Vektor",
+                          detail=r"P = \frac{a\,a^T}{a^T a} = a\,(a^T a)^{-1} a^T",
                           items=[("a", a), ("a^T a", AtA), ("a\\,a^T", A @ A.T)]))
     else:
         steps += [Step("Normalmatrix", detail=r"A^T A", items=[("A", A), ("A^T A", AtA)]),
@@ -125,6 +135,7 @@ def kleinste_quadrate(A, b, decimal: bool = False) -> KleinsteQuadrateResult:
     sqr = e.norm_squared()
     Ate = (A.T @ e.as_matrix()).column(0)
     out = KleinsteQuadrateResult(A, b, x, p, e, P, sqr, e.is_zero(), decimal)
+    Atb_null = Atb.is_zero()
     out.steps = [
         Step("Gleichungssystem Ax = b", items=[("A", A), ("b", b)],
              note="Hat im Allgemeinen keine Lösung: b liegt nicht im Spaltenraum C(A)."
@@ -135,11 +146,83 @@ def kleinste_quadrate(A, b, decimal: bool = False) -> KleinsteQuadrateResult:
         Step("Lösen", detail=r"\hat{x} = (A^T A)^{-1} A^T b",
              items=[("(A^T A)^{-1}", inv), ("\\hat{x}", x)]),
         Step("Projektion von b auf C(A)", detail=r"p = A\,\hat{x}", items=[("p", p)]),
+        Step("Linearkombination der Spalten",
+             detail=_summe([(x[j], f"a_{{{j + 1}}}") for j in range(A.n)], decimal) + " = p",
+             note="p liegt im Spaltenraum C(A): eine Linearkombination der Spalten a₁, a₂, … "
+                  "mit den Gewichten x̂ (Notizen SW8)."),
         Step("Fehlervektor", detail=r"e = b - p", items=[("e", e)],
              note="Probe: Aᵀe = 0." if Ate.is_zero() else "ACHTUNG: Aᵀe ≠ 0."),
         Step("Summe der Fehlerquadrate", detail=f"SQR = \\|e\\|^2 = {tex_number(sqr, decimal)}"),
         Step("Projektionsmatrix", detail=r"P = A\,(A^T A)^{-1} A^T",
              items=[("P", P)], note="Es gilt p = P·b."),
+    ]
+    if e.is_zero() or Atb_null:
+        out.steps.append(Step(
+            "Sonderfall", detail=r"P b = b" if e.is_zero() else r"A^T b = 0 \Rightarrow P b = 0",
+            note="b liegt schon im Spaltenraum: die Projektion lässt b fest." if e.is_zero() else
+                 "b steht senkrecht auf C(A): die Projektion ist der Nullvektor (Notizen SW9)."))
+    return out
+
+
+# ==========================================================================
+# Vektoren mit Projektion 0, Normalmatrix (SW8 Aufgaben 2a, 3a, 6)
+# ==========================================================================
+
+def senkrecht_zu_spaltenraum(A) -> list[Vector]:
+    """
+    Basis aller b mit Aᵀb = 0: genau diese Vektoren projiziert P auf den
+    Nullvektor (Notizen SW9: »Aᵀb = 0 ⇒ Pb = 0«). Ganzzahlig skaliert.
+    SW8 Aufgabe 2a (a = (2, 2, 1)) gibt zwei Vektoren, Aufgabe 3a einen.
+    """
+    At = _spaltenmatrix(A).T
+    R = At.rref()
+    piv = R.pivots()
+    spalten = {c for _, c in piv}
+    basis = []
+    for f in (j for j in range(At.n) if j not in spalten):
+        v = [Fraction(0)] * At.n
+        v[f] = Fraction(1)
+        for r, c in piv:
+            v[c] = -R[r, f]
+        k = 1
+        for w in v:
+            k = k * w.denominator // _ggt(k, w.denominator)
+        basis.append(Vector([w * k for w in v]))
+    return basis
+
+
+def _ggt(a: int, b: int) -> int:
+    from math import gcd
+    return gcd(a, b)
+
+
+class NormalmatrixResult(Result):
+    title = "Normalmatrix AᵀA"
+
+    def __init__(self, A: Matrix, AtA: Matrix, d: Num, decimal: bool = False):
+        super().__init__(decimal)
+        self.A, self.AtA, self.det = A, AtA, d
+        self.invertierbar = d != 0
+        self.summary = ("AᵀA ist invertierbar: es gibt genau ein x̂." if self.invertierbar else
+                        "AᵀA ist nicht invertierbar: die Spalten von A sind linear abhängig.")
+        self.highlights = [("A^T A", AtA), (r"\det(A^T A)", d)]
+
+
+def normalmatrix(A, decimal: bool = False) -> NormalmatrixResult:
+    """
+    AᵀA mit Determinante und Rang (SW8 Aufgabe 6, Folie 22): Sind zwei Spalten
+    von A linear abhängig, ist AᵀA nicht invertierbar. Bricht nicht ab.
+    """
+    from .determinant import det
+    A = _spaltenmatrix(A)
+    AtA = A.T @ A
+    d = det(AtA).value
+    out = NormalmatrixResult(A, AtA, d, decimal)
+    out.steps = [
+        Step("Normalmatrix", detail=r"A^T A", items=[("A", A), ("A^T A", AtA)]),
+        Step("Determinante", detail=f"\\det(A^T A) = {tex_number(d, decimal)}",
+             note=f"Rang von A ist {A.rank()} bei {A.n} Spalten."),
+        Step("Ergebnis", note=out.summary),
     ]
     return out
 
@@ -191,5 +274,6 @@ def regression(t, b=None, decimal: bool = False) -> RegressionResult:
         note="Jede Zeile von A ist (1, tᵢ); jeder Datenpunkt gibt eine Gleichung."))
     out.steps.append(Step(
         "Regressionsgerade",
-        detail=f"b = {tex_number(C, decimal)} + {tex_number(D, decimal)}\\,t"))
+        detail="b = " + _summe([(C, ""), (D, "t")], decimal),
+        note="In der Lösung zu SW8 Aufgabe 4 heisst dasselbe b = x̂₁ + x̂₂t mit x̂ = (x̂₁, x̂₂) = (C, D)."))
     return out

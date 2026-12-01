@@ -30,6 +30,7 @@ Kurzübersicht
     diagonalisieren(A)          # A = VΛV⁻¹, sonst Jordan-Form (SW 11)
     potenz(A, 100)              # Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀ (SW 11)
     singulaerwertzerlegung(A)   # A = UΣVᵀ, Rang-1-Summe, Bildkompression (SW 12)
+    plot_projektion_raum(A, b)  # b, p und e ⟂ C(A) im Raum (SW 8)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -110,6 +111,15 @@ from .grafik.plots_3d import (plot_abbildung_3d, plot_determinante, plot_gauss_e
                               plot_gerade_ebene, plot_inverse, plot_kreuzprodukt,
                               plot_linearkombination, plot_lr)
 
+# Übungsblätter SW7 bis SW9
+from .rechnen.skalarprodukt import DyadischResult, dyadisches_produkt
+from .rechnen.homogen_3d import (BUCHSTABE_F_SW7, WuerfelResult, abbilden_3d,
+                                 drehung_achse, f_wuerfel)
+from .rechnen.regression import NormalmatrixResult, normalmatrix, senkrecht_zu_spaltenraum
+from .rechnen.multiple_regression import pruefe_pqm
+from .grafik.plots_raum import (WUERFEL, plot_f_wuerfel, plot_homogen_3d,
+                                plot_projektion_raum, plot_regressionsebene)
+
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
 import importlib as _il, sys as _sys
@@ -128,6 +138,7 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("plots_projektion", "grafik.plots_projektion"),
                       ("eigen", "rechnen.eigen"), ("plots_eigen", "grafik.plots_eigen"),
                       ("plots_svd", "grafik.plots_svd"),
+                      ("plots_raum", "grafik.plots_raum"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
                       ("plots_abbildung", "grafik.plots_abbildung"),
                       ("plots_3d", "grafik.plots_3d"), ("exercises", "aufgaben.exercises"),
@@ -203,6 +214,11 @@ __all__ = [
     # Zeichnen SW 1–6 (flach und räumlich)
     "plot_gauss_ebenen", "plot_gerade_ebene", "plot_linearkombination", "plot_kreuzprodukt",
     "plot_determinante", "plot_lr", "plot_inverse", "plot_abbildung_3d",
+    # Übungsblätter SW7 bis SW9
+    "dyadisches_produkt", "DyadischResult", "drehung_achse", "abbilden_3d", "f_wuerfel",
+    "WuerfelResult", "BUCHSTABE_F_SW7", "normalmatrix", "NormalmatrixResult",
+    "senkrecht_zu_spaltenraum", "pruefe_pqm", "WUERFEL",
+    "plot_homogen_3d", "plot_f_wuerfel", "plot_projektion_raum", "plot_regressionsebene",
     # Darstellung
     "Result", "Step", "show_matrix", "tex_matrix", "tex_vector", "text_matrix",
 ]
@@ -233,6 +249,8 @@ def info() -> str:
         "  positiv_definit, quadratische_form, diagonalisieren, aehnlich, potenz, markov,",
         "  matrixprodukt_drei_arten (SW 11: Diagonalisierung, Jordan-Form, Aᵏ, Markov)",
         "  singulaerwertzerlegung (svd), bildkompression, rang_k_approximation (SW 12: SVD)",
+        "  drehung_achse, f_wuerfel, abbilden_3d, dyadisches_produkt (Blätter SW 7, SW 8)",
+        "  senkrecht_zu_spaltenraum (Aᵀb = 0), normalmatrix, pruefe_pqm (Blätter SW 8, SW 9)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
@@ -243,6 +261,7 @@ def info() -> str:
         "  plot_svd_abbildung, plot_svd_kugel, plot_bildkompression, plot_singulaerwerte (SW 12)",
         "  plot_gauss_ebenen, plot_gerade_ebene, plot_linearkombination, plot_kreuzprodukt",
         "  plot_determinante, plot_lr, plot_inverse, plot_abbildung_3d (SW 1–6, 2D/3D)",
+        "  plot_homogen_3d, plot_f_wuerfel (SW 7), plot_projektion_raum (SW 8), plot_regressionsebene (SW 9)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",

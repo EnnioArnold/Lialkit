@@ -43,6 +43,9 @@ rechnen/    Rechenkern: core, render, solving, factor, inverse, determinant,
             regression (SW8), multiple_regression (SW9), diagonalisierung (SW11)
 grafik/     Zeichnungen (plots, plots_abbildung, plots_projektion, plots_diagonalisierung)
             und Animationen (anim, anim_diagonalisierung)
+            regression (SW8), multiple_regression (SW9)
+grafik/     Zeichnungen (plots, plots_abbildung, plots_projektion, plots_raum) und
+            Animationen (anim, anim_sw79)
 aufgaben/   Übungsaufgaben (exercises) und Vorlage zum Selbstprüfen (uebung)
 docs/       Architektur-Diagramm
 tests/      ein Testskript je Modul
@@ -101,6 +104,21 @@ zeigt zusätzlich alle Formen von Folie 15 auf einmal. Die 2D-Bausteine
 (`homogen`, `verschiebung`, `zusammensetzen`) gab es schon aus SW5; wie auf
 Folie 22 gilt T·R ≠ R·T, die zuerst wirkende Abbildung steht rechts.
 
+Dazu das Übungsblatt (Aufgaben SW7.1a bis SW7.9):
+
+```python
+lk.pruefe_orthogonal(A, zeilen=True)   # Aufgabe 4a/b: Zeilen normiert und senkrecht, AAᵀ = I
+lk.rotationsreihe("a", lk.BUCHSTABE_F_SW7)   # Aufgaben 6 und 7: F auf dem Kreis, Radius 15
+lk.f_wuerfel()                         # Aufgabe 8: F auf den sechs Würfelseiten, M = T(c)·Rot·T(−c)
+lk.drehung_achse((1, 1, 1), 120, punkt=(0, 0, 0))   # Aufgabe 9: Drehung um eine beliebige Gerade (4×4)
+lk.plot_homogen_3d(lk.verschiebung_3d(1, 1, 0) @ lk.drehung_3d("z", 45))   # Würfel vorher/nachher
+lk.plot_f_wuerfel()                    # Zeichnung von Aufgabe 8
+```
+
+Die Einheitsmatrix heisst wie in den Notizen und Lösungen I (AᵀA = I, A⁻¹ = Aᵀ).
+Die Animation »drehzentrum« (`grafik/anim_sw79.py`) zeigt T(−c), A und T(c)
+nacheinander.
+
 ## Regression und Projektion (SW8)
 
 ```python
@@ -115,6 +133,21 @@ lk.plot_regression([(0, 6), (1, 0), (2, 0)])  # Gerade, Fehler; bei drei Punkten
 
 Sind die Spalten von A linear abhängig, bricht die Rechnung mit der
 Begründung von Folie 22 ab (AᵀA ist dann nicht invertierbar).
+
+Übungsblatt und Wünsche aus den Notizen (Aufgaben SW8.1a bis SW8.6):
+
+```python
+lk.dyadisches_produkt([1, 2, 3], [2, 1, 3])   # Aufgabe 1: aᵀb = 13 und abᵀ
+lk.kleinste_quadrate([[2, 1], [2, 0], [1, 0]], [3, 4, 4])   # Aufgabe 3a: p, e, P
+lk.senkrecht_zu_spaltenraum([2, 2, 1])        # alle b mit Aᵀb = 0, also Pb = 0
+lk.normalmatrix([[1, 2], [1, 2], [1, 2]])     # Aufgabe 6: AᵀA singulär
+lk.plot_projektion_raum([[2, 1], [2, 0], [1, 0]], [3, 4, 4])   # b, p, e ⟂ C(A) im Raum
+```
+
+Der Rechenweg zeigt p als Linearkombination der Spalten (p = Ĉ·a₁ + D̂·a₂),
+bei einem Vektor die Formel P = aaᵀ/aᵀa = a(aᵀa)⁻¹aᵀ und die Sonderfälle
+Pb = b (b in C(A)) und Aᵀb = 0 ⇒ Pb = 0. Die Animation »proj_ebene« lässt b
+auf die Ebene C(A) fallen.
 
 ## Multiple lineare Regression (SW9)
 
@@ -134,13 +167,26 @@ Sind die Einflussgrössen korreliert (Spalten von X linear abhängig), bricht di
 Rechnung mit der Begründung von Folie 22 ab. Der Rechenweg prüft P² = P, Pᵀ = P
 und Xᵀe = 0.
 
-**Offen (TODO):** Für SW7 bis SW9 gibt es weder Animationen noch ein
-Übungsblatt oder eine Musterlösung. Die Folien-Aufgaben (SW7.F23, SW8.F14,
-F18, F19, SW9.F5) sind aufgenommen und im Hinweis als »ohne Musterlösung« gekennzeichnet;
-ihre Lösungen rechnet das Kit selbst. Die 3D-Matrizen haben noch keine
-Zeichnung. Auf Folie 23 steht kein Drehwinkel; SW7.F23 nimmt 90°. In den Notizen
-zu SW8 steht »aᵀb transponiert anschauen«: das Skalarprodukt aᵀb ist in
-`skalarprodukt` und in der Projektion (Folie 13) umgesetzt.
+Übungsblatt (Aufgaben SW9.1a bis SW9.3):
+
+```python
+lk.pruefe_pqm(lk.GEWICHTHEBER_X, lk.GEWICHTHEBER_Y)   # Aufgaben 1a, 2: Xᵀe = 0, P, Q, M, SQT = yᵀMy
+lk.mehrfachregression([[1, 1], [2, 1], [2, 2], [1, 2]], [1, 2, 3, 3])   # Aufgabe 3: b̂ = ¼(−3, 2, 6), R² ≈ 0.91
+lk.plot_regressionsebene([[1, 1], [2, 1], [2, 2], [1, 2]], [1, 2, 3, 3])   # Ebene durch die Punkte
+```
+
+Die Animation »regr_ebene« zeigt die Punktwolke, die Ebene und die Residuen.
+
+**Offen (TODO):** Die Musterlösung zu SW7 Aufgaben 6 bis 9 verweist nur auf ein
+Notebook, das nicht vorliegt; F und T der Aufgaben 6/7 sind aus der Zeichnung
+abgelesen, die Würfel-Lage von Aufgabe 8 ist nachgebaut. Die Lösung zu SW7.5a
+wiederholt nur die Frage. Drei Stellen der Musterlösung passen nicht zur Rechnung
+und sind im Hinweis der Aufgabe vermerkt: SW7.2b (das Bild von (1, 1) ist
+(√2, √2), nicht (1/√2, 1/√2)), SW7.4d (Gegenbeispiel mit det = 1 statt −1) und
+SW7.5b (Vorzeichen der Translationen; die Matrix in 5c stimmt). Die Vektoren mit
+Projektion 0 in SW8.2a/3a gibt die Musterlösung nicht an. Auf Folie 23 steht
+kein Drehwinkel; SW7.F23 nimmt 90°. Die 3D-Szenen in manimgx stehen etwas links
+im Bild (gilt auch für die älteren Vektorszenen).
 
 ## Diagonalisierung, Spektralsatz (SW11)
 
@@ -252,15 +298,16 @@ Enthalten sind die Aufgaben der Wochen 1 bis 9, zuletzt SW5.1a–e und SW5.2a/b
 (lineare Abbildungen). Das Blatt von SW6 ist dasselbe; es steht als
 SW6.1a–e und SW6.2a/b mit denselben Daten und Lösungen noch einmal da.
 
-Für SW7 und SW8 gibt es nur die Folien (kein Blatt, keine Musterlösung). Daraus
-sind die gestellten Fragen als SW7.F23 (Drehung um ein Zentrum) und SW8.F14, F18,
-F19 (Projektion, Regression, Projektionsmatrix) aufgenommen; `loese` rechnet sie,
-eine Lösung der Dozierenden liegt aber nicht vor.
+Für SW7, SW8 und SW9 gibt es Übungsblätter mit Musterlösung: SW7.1a bis SW7.9,
+SW8.1a bis SW8.6 und SW9.1a bis SW9.3. Der Hinweis jeder Aufgabe nennt das
+Ergebnis der Musterlösung, `loese` rechnet es nach. Aufgaben, deren Teile eine
+einzige Rechnung sind (SW8.4, SW8.5, SW9.3), stehen als eine Aufgabe da.
 
-Auch SW9 hat nur Folien und stellt keine Frage. Das Beispiel der Gewichtheber
-(Folien 5 bis 21) ist als SW9.F5 aufgenommen und im Hinweis als »keine
-Musterlösung« gekennzeichnet; die Teilaufgaben (b̂, P, Q, SQT, SQR, R²) sind aus
-dem Beispiel abgeleitet, die Zahlen der Folien dienen als Kontrolle.
+Dazu bleiben die Fragen aus den Folien: SW7.F23 (Drehung um ein Zentrum),
+SW8.F14, F18, F19 (Projektion, Regression, Projektionsmatrix) und SW9.F5
+(Gewichtheber, Folien 5 bis 21). Sie stehen nicht auf dem Blatt; dafür gibt es
+keine Musterlösung, die Zahlen der Folien und der Nachmittags-Notizen dienen als
+Kontrolle.
 
 SW11 hat ein Blatt mit Musterlösung: SW11.1a/b, SW11.2 bis SW11.8. Dazu die
 Beispiele der Folien als SW11.F9, F10, F15, F18a/b, F22, F23, F25 und F26.
@@ -381,8 +428,11 @@ SW7: Folie 5 und 6 (|(4,3)| = 5, a⁰ = (0.8, 0.6)), Folie 22 (T·R und R·T mit
 den Matrizen der Folie) und Folie 25/26 (3D-Matrizen). SW8: Folie 9 mit den
 Punkten (0,6), (1,0), (2,0): x̂ = (5, −3), p = (5, 2, −1), e = (1, −2, 1),
 SQR = 6 und die Projektionsmatrix von Folie 19, P = ⅙·(5 2 −1; 2 2 2; −1 2 5).
-Die Aufgaben SW7.F23 und SW8.F14/F18/F19 haben keine Musterlösung; ihre
-Ergebnisse sind von Hand und mit dem Normalgleichungs-Test nachgerechnet.
+Die Blätter SW7 bis SW9 Zahl für Zahl gegen lial-sw-07/08/09-loesungen.pdf
+(`tests/tests_blaetter_sw7_9.py`), z. B. SW8.3a P = ⅕(5 0 0; 0 4 2; 0 2 1),
+SW8.5 x̂ = (1.1, 0.6), SW9.3 b̂ = ¼(−3, 2, 6), SQR = 0.25, SQT = 2.75. Die
+Folienfragen SW7.F23 und SW8.F14/F18/F19 sind gegen die Nachmittags-Notizen
+geprüft (C = 5, D = −3, P = ⅙(5 2 −1; 2 2 2; −1 2 5)).
 
 SW9: Gewichtheber-Beispiel Folien 5 bis 21: P (Folie 14, z. B. P₁₁ = 0.76946632),
 ŷ und e (Folien 14 und 15), SQT = 3075.2, SQR ≈ 288.7047 und R² ≈ 0.9061 (Folie 21);
@@ -450,4 +500,6 @@ python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, fa
 python3 tests/tests_determinant.py  # vectors, exercises, plots, plots_3d, anim, app
 python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
 python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, design, particles
+python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
+python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, blaetter_sw7_9
 ```
