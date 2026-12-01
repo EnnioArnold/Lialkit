@@ -76,9 +76,9 @@ def plot_eigen(A, titel: str = "", groesse: float = 5.0, anzahl: int = 24):
     P = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=float)
     Q = M @ P
     _style_2d(links, titel or "Einheitsquadrat und Bild unter A")
-    links.fill(P[0], P[1], color=D.SURFACE_STRONG, lw=0, zorder=2)
+    links.fill(P[0], P[1], color=D.SURFACE_BONE, lw=0, zorder=2)
     links.plot(P[0], P[1], color=GREY, lw=1.6, label="Einheitsquadrat", zorder=3)
-    links.fill(Q[0], Q[1], color=D.SKY, alpha=0.18, lw=0, zorder=2)
+    links.fill(Q[0], Q[1], color=D.HERO_GLOW, alpha=0.18, lw=0, zorder=2)
     links.plot(Q[0], Q[1], color=INK, lw=1.8, label="Bild A·P", zorder=4)
     xs, ys = list(P[0]) + list(Q[0]), list(P[1]) + list(Q[1])
     weite = max(map(abs, xs + ys)) * 1.15 + 0.5

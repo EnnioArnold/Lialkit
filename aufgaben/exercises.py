@@ -915,6 +915,8 @@ def _sw10(ex: Exercise, decimal: bool):
                                 note="Die Summe der Eigenwerte ist die Spur (Folie 16)."))
         e.highlights += [(f"\\lambda_{{{i + 1}}}({wie})", w) for i, w in enumerate(erwartet)]
     return e
+
+
 def _svd_symmetrisch(ex: Exercise, decimal: bool):
     """SW12 Aufgabe 5: Begründung aus der Musterlösung, am Beispiel nachgerechnet."""
     from ..rechnen.render import Step
@@ -935,6 +937,9 @@ def _svd_symmetrisch(ex: Exercise, decimal: bool):
     gleich = out.U == out.V
     out.steps.append(Step("Probe am Beispiel", detail=r"U = V,\quad \Sigma = \Lambda",
                           note="U = V stimmt." if gleich else "U ≠ V (negativer Eigenwert, siehe Ergänzung)."))
+    return out
+
+
 def _rechenregeln(ex: Exercise, decimal: bool):
     """SW1.1a: die acht Regeln V1–V4, S1–S4 (SW 1, Folie 18) am Beispiel."""
     from ..rechnen.render import Result, Step

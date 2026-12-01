@@ -237,7 +237,7 @@ def plot_gerade_ebene(g, E, titel: str = "", spanne=(-2.5, 2.5), groesse: float 
     linie = [_vecf(g.at(t)) for t in ts]
 
     fig, (ax,) = _figur_3d(plt, 1, groesse)
-    ax.add_collection3d(Poly3DCollection([ecken], facecolor=D.LAVENDER, alpha=0.35,
+    ax.add_collection3d(Poly3DCollection([ecken], facecolor=D.STONE, alpha=0.35,
                                          edgecolor=RED, linewidth=1.0))
     p = _vecf(E.p)
     _pfeil_3d(ax, [a + b for a, b in zip(p, _vecf(E.u))], RED, "u", start=p)
@@ -245,7 +245,7 @@ def plot_gerade_ebene(g, E, titel: str = "", spanne=(-2.5, 2.5), groesse: float 
     ax.plot(*zip(*linie), color=INK, lw=2.4, label="g: r = p + λu")
     gp = _vecf(g.p)
     _pfeil_3d(ax, [a + b for a, b in zip(gp, _vecf(g.d))], INK, "u", start=gp)
-    ax.plot([], [], color=D.LAVENDER, lw=6, label="E: r = p + λu + µv")
+    ax.plot([], [], color=D.STONE, lw=6, label="E: r = p + λu + µv")
     punkte = ecken + linie
     if S is not None:
         s = _vecf(S)
@@ -329,7 +329,7 @@ def plot_kreuzprodukt(a, b, titel: str = "", groesse: float = 6.0):
     fa, fb, fc = _vecf(a), _vecf(b), _vecf(c)
     ecken = [[0.0] * 3, fa, [x + y for x, y in zip(fa, fb)], fb]
     fig, (ax,) = _figur_3d(plt, 1, groesse)
-    ax.add_collection3d(Poly3DCollection([ecken], facecolor=D.LAVENDER, alpha=0.4,
+    ax.add_collection3d(Poly3DCollection([ecken], facecolor=D.STONE, alpha=0.4,
                                          edgecolor=GREY, linewidth=1.0))
     _pfeil_3d(ax, fa, COLORS[1], "a")
     _pfeil_3d(ax, fb, COLORS[2], "b")
@@ -371,7 +371,7 @@ def plot_determinante(A, titel: str = "", groesse: float = 5.5):
         (a1, a2), (b1, b2) = spalten
         fig, ax = plt.subplots(figsize=(groesse, groesse))
         xs, ys = [0, a1, a1 + b1, b1, 0], [0, a2, a2 + b2, b2, 0]
-        ax.fill(xs, ys, color=D.LAVENDER, alpha=0.45, lw=0, zorder=2)
+        ax.fill(xs, ys, color=D.STONE, alpha=0.45, lw=0, zorder=2)
         ax.plot(xs, ys, color=GREY, lw=1.0, ls="--", zorder=2)
         ax.fill([0, 1, 1, 0], [0, 0, 1, 1], color="none", ec=GREY, lw=0.8, zorder=2)
         _pfeil(ax, (a1, a2), RED, "a")
@@ -383,8 +383,8 @@ def plot_determinante(A, titel: str = "", groesse: float = 5.5):
     else:
         import numpy as np
         fig, (ax,) = _figur_3d(plt, 1, groesse)
-        ecken = _koerper(ax, np.array(spalten).T, D.LAVENDER, alpha=0.3, kante=GREY)
-        _koerper(ax, np.eye(3), "none", alpha=0.0, kante=D.MUTED_SOFT, lw=0.6, ls=":")
+        ecken = _koerper(ax, np.array(spalten).T, D.STONE, alpha=0.3, kante=GREY)
+        _koerper(ax, np.eye(3), "none", alpha=0.0, kante=D.STONE, lw=0.6, ls=":")
         for v, n, f in zip(spalten, "abc", (RED, COLORS[2], INK)):
             _pfeil_3d(ax, v, f, n, breite=2.4)
         _apply_limits_mpl(ax, _lims(ecken))
@@ -404,12 +404,12 @@ def _zahlenbild(ax, M: Matrix, name: str, maske=None):
     werte = np.abs(_np(M))
     if maske is not None:
         werte = np.where(maske, werte, 0.0)
-    karte = LinearSegmentedColormap.from_list("lialkit", [D.SURFACE, D.LAVENDER, RED])
+    karte = LinearSegmentedColormap.from_list("lialkit", [D.SURFACE_CARD, D.STONE, RED])
     ax.imshow(werte, cmap=karte, vmin=0, vmax=max(werte.max(), 1e-9), aspect="equal")
     for i in range(M.m):
         for j in range(M.n):
             ax.text(j, i, fmt(M[i, j]), ha="center", va="center", fontsize=10,
-                    color=INK if M[i, j] != 0 else D.MUTED_SOFT)
+                    color=INK if M[i, j] != 0 else D.STONE)
     ax.set_xticks([])
     ax.set_yticks([])
     for side in ax.spines.values():
@@ -487,7 +487,7 @@ def plot_inverse(A, x=None, titel: str = "", groesse: float = 5.0):
         for k, ax in enumerate(axs):
             hin = k == 0
             von, nach = (quadrat, Q) if hin else (Q, quadrat)
-            ax.fill(*von, color=D.LAVENDER, alpha=0.35, lw=0)
+            ax.fill(*von, color=D.STONE, alpha=0.35, lw=0)
             ax.plot(*von, color=RED, lw=2.4, label="vorher")
             ax.plot(*nach, color=INK, lw=1.6, label="nachher")
             a, b = (_vecf(x), _vecf(y)) if hin else (_vecf(y), _vecf(x))
@@ -506,7 +506,7 @@ def plot_inverse(A, x=None, titel: str = "", groesse: float = 5.0):
         for k, ax in enumerate(axs):
             hin = k == 0
             von, nach = (np.eye(3), M) if hin else (M, np.eye(3))
-            e1 = _koerper(ax, von, D.LAVENDER, alpha=0.25, kante=RED, lw=1.6)
+            e1 = _koerper(ax, von, D.STONE, alpha=0.25, kante=RED, lw=1.6)
             e2 = _koerper(ax, nach, "none", alpha=0.0, kante=INK, lw=1.0)
             a, b = (_vecf(x), _vecf(y)) if hin else (_vecf(y), _vecf(x))
             _pfeil_3d(ax, a, RED, "x" if hin else "y")
@@ -537,8 +537,8 @@ def plot_abbildung_3d(A, P=None, titel: str = "", groesse: float = 6.0):
     M = _np(A)
     fig, (ax,) = _figur_3d(plt, 1, groesse)
     if P is None:
-        e = _koerper(ax, np.eye(3), D.LAVENDER, alpha=0.25, kante=RED, lw=1.6)
-        b = _koerper(ax, M, D.SKY, alpha=0.18, kante=INK, lw=1.2)
+        e = _koerper(ax, np.eye(3), D.STONE, alpha=0.25, kante=RED, lw=1.6)
+        b = _koerper(ax, M, D.HERO_GLOW, alpha=0.18, kante=INK, lw=1.2)
         for j in range(3):
             _pfeil_3d(ax, list(M[:, j]), INK, f"A·e{j + 1}", breite=2.0)
         punkte = e + b
