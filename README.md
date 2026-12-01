@@ -410,21 +410,33 @@ Rang-1-Summen von Lösung 3, σ = 5.4650 und 0.36597 von Lösung 4), dazu Folie 
 ## Design
 
 Alle Farben, Radien, Abstände und Schriften stehen in `design.py` (eine Stelle);
-App, Zeichnungen (Matplotlib) und Animationen (Manim) lesen daraus. Look: warmes
-Off-White (`#f5f5f5`) mit Tinte, weisse Karten mit Hairline und 16 px Radius,
-Pillen-Buttons, Pastell-Orbs nur als Atmosphäre; Dunkelmodus mit Tinten-Canvas
-`#0c0a09` und Karten `#1c1917`. Schriften: Inter für die Oberfläche, EB Garamond
-Light (Gewicht 300) für Überschriften (Ersatz für Waldenburg). Sie werden in App,
-Plots und Animation benutzt, sobald sie installiert sind (z. B. in `~/Library/Fonts`);
-sonst Fallback Helvetica/Georgia (Georgia hat kein Light, die Überschriften wirken
-dann kräftiger). Es liegen keine Fontdateien im Repo. Matplotlib baut seinen
-Font-Cache beim ersten Start nach der Installation einmal neu auf. Die Karten werfen
-beim Überfahren einen leisen Schatten, Seitenwechsel blenden 200 ms ein. Die
-kleinste Fensterbreite ist 1180 px, damit die Navigationsleiste passt.
+App, Zeichnungen (Matplotlib/Plotly) und Animationen (manimgx) lesen daraus. Look
+nach Replicate: warmes Creme (`#f9f7f3`) mit Tinte (`#202020`), flache Farbblöcke
+mit 1px-Hairlines, keine Schatten, Pillen für alles Interaktive, Karten mit 10 px
+Radius. Orange `#ea2804` ist der einzige Akzent (CTA, Links, Hervorhebung), nie
+Fliesstext oder grosse Fläche; Grün/Blau nur funktional. Dunkelmodus: Seite
+`#000000`, Karten `#202020`, Text `#fcfcfc`.
 
-Quelle: getdesign.md, ElevenLabs DESIGN.md. Das ist eine unabhängige Analyse
-und Nachbildung der Gestaltungsprinzipien, kein Produkt von und nicht verbunden
-mit ElevenLabs.
+Schriften liegen in `assets/fonts/` (SIL OFL, Lizenzen daneben): Bricolage Grotesque
+700 für Überschriften, Geist 400/600 für Oberfläche und Text, JetBrains Mono für
+Code. Statische TTFs, weil Matplotlib und Typst (manimgx) von variablen Fonts nur
+die Standardinstanz lesen. Angemeldet werden sie mit `design.register_mpl_fonts()`
+(Zeichnungen), `design.register_qt_fonts()` (App, nach `QApplication`) und in
+manimgx über `Text(..., font="Geist", font_paths=[design.FONT_DIR])`. Fehlende
+Glyphen (Geist hat kein Griechisch) kommen aus der nächsten Schrift der Liste.
+
+Zeichnungen: Original einer Abbildung in Charcoal (Ash-Fläche), Bild in Orange;
+sonst Orange für das Hervorgehobene, Tinte für das Übrige, Ash gestrichelt für
+Hilfslinien. Animationen standardmässig auf Creme (gleiche Fläche wie App und
+Zeichnungen, Tinte 15:1), im Dunkelmodus auf Schwarz mit Hero-Glow.
+
+`grafik/particles.py` ist ein kleines Partikelsystem (reines numpy): Funken an
+einer Pfeilspitze, Staub, der sich zu einer Form sammelt; mit Adapter für
+Matplotlib (`zeichne_mpl`, Demo `python3 -m lialkit.grafik.particles /tmp/p.gif`)
+und einer manimgx-Beispielszene (`manim_szene()`).
+
+Quelle: getdesign.md, Replicate. Das ist eine unabhängige Analyse und Nachbildung
+der Gestaltungsprinzipien, kein Produkt von und nicht verbunden mit Replicate.
 
 ## Tests
 
@@ -436,4 +448,6 @@ python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, fa
 python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, svd (SW12)
 python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
 python3 tests/tests_determinant.py  # vectors, exercises, plots, plots_3d, anim, app
+python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
+python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, design, particles
 ```

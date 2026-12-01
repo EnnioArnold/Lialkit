@@ -3,8 +3,11 @@
 Manim-Animationen zur linearen Algebra: Gauss-Elimination, Pivots,
 Vektorprodukte.
 
-Look aus design.py: heller Canvas mit Tinte und Pastell-Akzenten (oder Tinten-
-Grund im Dunkelmodus), Serifenschrift (am nächsten an Computer Modern).
+Look aus design.py (Replicate): Creme-Grund mit Tinte und Orange als einzigem
+Akzent (Dunkelmodus: surface-deep #000 mit Hero-Glow), Schrift Geist aus
+assets/fonts. Creme ist Standard, weil die Videos in der hellen App und auf
+Folien laufen: gleiche Fläche wie App/Zeichnungen, Tinte 15:1, Orange 4:1 und
+flache helle Flächen quantisieren im GIF ohne Streifen.
 
 Engine: manimgx wird bevorzugt (schnell, bringt die Videoausgabe selbst mit,
 kein ffmpeg und kein Cairo/Pango nötig). Ist es nicht installiert, fällt
@@ -58,7 +61,7 @@ QUALITIES = {
 
 @dataclass
 class Theme:
-    """Farben der Animation (Tokens aus design.py): Canvas, Tinte, Pastell."""
+    """Farben der Animation (Tokens aus design.py): Creme, Tinte, Orange."""
     background: str = D.ANIM["background"]
     text: str = D.ANIM["text"]
     muted: str = D.ANIM["muted"]
@@ -343,21 +346,16 @@ INSTALL_HINT = ("pip install manimgx   # Rendering und Videoausgabe in einem Pak
 
 
 def _pick_font() -> str | None:
-    """Eine Serifenschrift im Stil von Computer Modern, die auf dem Rechner da ist (sonst der Standard der Engine)."""
+    """Geist aus assets/fonts (sonst der Standard der Engine)."""
     if engine() == "manimgx":
-        # manimgx findet Systemschriften (geprüft mit Inter und EB Garamond);
-        # Inter wie in der App, sonst die mitgelieferte Noto Serif.
-        return "Inter" if D.refresh_mpl_fonts() else "Noto Serif"
+        return "Geist"                 # Text bekommt font_paths=[FONT_DIR], siehe _swiss_text
     try:
-        import manimpango
-        have = set(manimpango.list_fonts())
+        import manimpango              # Manim CE: Dateien bei Pango anmelden
+        for path in D.font_files():
+            manimpango.register_font(str(path))
+        return "Geist" if "Geist" in manimpango.list_fonts() else None
     except Exception:
         return None
-    for name in ("Inter", "EB Garamond", "CMU Serif", "Latin Modern Roman", "STIX Two Text", "Georgia",
-                 "Times New Roman", "DejaVu Serif"):
-        if name in have:
-            return name
-    return None
 
 
 # --------------------------------------------------------------------------
@@ -365,12 +363,15 @@ def _pick_font() -> str | None:
 # --------------------------------------------------------------------------
 
 def _swiss_text(Text):
-    """Text-Klasse, die die Helvetica-artige Schrift als Standard setzt."""
+    """Text-Klasse, die Geist (mitgeliefert) als Standard setzt."""
     font = _pick_font()
+    gx = engine() == "manimgx"
 
     def text(*args, **kw):
         if font:
             kw.setdefault("font", font)
+            if gx:
+                kw.setdefault("font_paths", [str(D.FONT_DIR)])
         return Text(*args, **kw)
     return text
 
@@ -402,11 +403,11 @@ def _calm(mod, base):
 
 
 def _orbs(mod, theme):
-    """Sehr weiche Pastell-Orbs aus gestapelten, fast durchsichtigen Kreisen (statisch, billig)."""
+    """Sehr weiche warme Glows (Hero-Töne) aus gestapelten, fast durchsichtigen Kreisen (statisch, billig)."""
     group = mod.VGroup()
-    dark = theme.background.lower() == D.DARK
-    for x, y, r, col in ((4.6, 2.4, 3.2, D.LAVENDER), (-4.8, 2.8, 2.6, D.SKY),
-                         (5.4, -2.6, 2.4, D.PEACH), (0.5, 3.6, 2.2, D.MINT)):
+    dark = theme.background.lower() == D.ANIM_DARK["background"]
+    for x, y, r, col in ((4.6, 2.4, 3.2, D.ORBS[0]), (-4.8, 2.8, 2.6, D.ORBS[1]),
+                         (5.4, -2.6, 2.4, D.ORBS[2]), (0.5, 3.6, 2.2, D.ORBS[3])):
         for k in range(1, 49):
             group.add(mod.Circle(radius=r * k / 48, stroke_width=0, fill_color=col,
                                  fill_opacity=0.002 if dark else 0.0083).move_to([x, y, 0]))
@@ -722,7 +723,7 @@ def _build_vector_scenes():
             self.job = AnimationJob.from_json(os.environ["LIALKIT_JOB"])
             self.theme = self.job.theme
             self.camera.background_color = self.theme.background
-            if self.theme.background.lower() == D.DARK:
+            if self.theme.background.lower() == D.ANIM_DARK["background"]:
                 PALETTE[:] = D.ANIM_VECTORS_DARK
             self.vecs = [np.array(v + [0.0] * (3 - len(v)), dtype=float)
                          for v in self.job.vectors]
@@ -1003,9 +1004,10 @@ def _build_map_scenes():
             wirkung = lambda x, y: tuple(A @ np.array([x, y]) + t)   # noqa: E731
             start = gitter(ident, th.muted, 1.1, 0.3)
             ziel = gitter(wirkung, th.muted, 1.1, 0.3)
-            koerper_0 = linie(P.T, th.accent, 5, schluss=True)
-            koerper = linie(P.T, th.text, 4, schluss=True)
-            koerper_1 = linie(bild.T, th.text, 4, schluss=True)
+            # wie die Zeichnungen: Original gedämpft, Bild in Orange
+            koerper_0 = linie(P.T, th.muted, 5, schluss=True)
+            koerper = linie(P.T, th.accent, 4, schluss=True)
+            koerper_1 = linie(bild.T, th.accent, 4, schluss=True)
 
             kopf = VGroup(Text("Lineare Abbildung  x \u21a6 A \u00b7 x", font_size=30,
                                color=th.text))
@@ -1014,8 +1016,8 @@ def _build_map_scenes():
             kopf.arrange(DOWN, buff=0.18, aligned_edge=LEFT)
             kopf.to_corner(UP + LEFT, buff=0.5)
             legende = VGroup(
-                Text("Original", font_size=22, color=th.accent),
-                Text("Bild", font_size=22, color=th.text))
+                Text("Original", font_size=22, color=th.muted),
+                Text("Bild", font_size=22, color=th.accent))
             legende.arrange(DOWN, buff=0.12, aligned_edge=LEFT)
             legende.to_corner(UP + mod.RIGHT, buff=0.5)
 

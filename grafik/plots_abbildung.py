@@ -3,8 +3,8 @@
 Zeichnungen zu SW 5/6 (lineare Abbildungen): Original und Bild, Basiswechsel
 und die Drehreihen aus Aufgabe 2.
 
-Gestaltung wie in plots.py (Tokens aus design.py): das Original im Lavendel-
-Akzent, das Bild in Tinte, Hairline-Gitter. Matplotlib mit
+Gestaltung wie in plots.py (Tokens aus design.py): das Original in Charcoal
+(Ash-Fläche), das Bild in Orange, Hairline-Gitter. Matplotlib mit
 beliebigem Backend, also auch Agg ohne Fenster.
 """
 
@@ -18,7 +18,7 @@ from ..rechnen.abbildung import (BASIS_FOLIE_6, BUCHSTABE_F_AUFGABE,
                                  abbilden, punkte, rotationsreihe,
                                  transponierte_abbildung)
 from ..rechnen.core import Matrix, Vector
-from .plots import GREY, GRID, INK, RED, _finish, _style_2d, _swiss
+from .plots import GREY, GRID, INK, ORIGINAL, RED, TITLE, _finish, _style_2d, _swiss
 
 
 def _schritt(spanne: float) -> float:
@@ -65,7 +65,7 @@ def _pfeil(ax, ziel, farbe, name: str, start=(0, 0)):
 def plot_abbildung(A, P=None, titel: str = "", groesse: float = 5.5,
                    transponiert: bool = False):
     """
-    Original (Akzent) und Bild (Tinte) einer Abbildung A, wie in der Musterlösung.
+    Original (Charcoal) und Bild (Orange) einer Abbildung A, wie in der Musterlösung.
 
     P sind die Punkte spaltenweise (Standard: das Einheitsquadrat); ein
     Buchstabe wie BUCHSTABE_F_AUFGABE geht genauso. Eine 3×3-Matrix wirkt auf
@@ -87,10 +87,10 @@ def plot_abbildung(A, P=None, titel: str = "", groesse: float = 5.5,
         tx, ty = _zeilen(transponierte_abbildung(A, P).bild)
     fig, ax = _figur(plt, 1, px + qx + tx, py + qy + ty, groesse)
     _style_2d(ax, titel)
-    ax.fill(px, py, color=D.LAVENDER, alpha=0.35, lw=0, zorder=2)   # Pastell nur als Fläche
-    ax.fill(qx, qy, color=D.SKY, alpha=0.25, lw=0, zorder=2)
-    ax.plot(px, py, color=RED, lw=3, label="Original", zorder=3)
-    ax.plot(qx, qy, color=INK, lw=1.6, label="Bild", zorder=4)
+    ax.fill(px, py, color=D.ASH, alpha=0.18, lw=0, zorder=2)
+    ax.fill(qx, qy, color=RED, alpha=0.10, lw=0, zorder=2)        # Orange nur als Hauch
+    ax.plot(px, py, color=ORIGINAL, lw=2.4, label="Original", zorder=3)
+    ax.plot(qx, qy, color=RED, lw=2, label="Bild", zorder=4)
     if transponiert:
         ax.plot(tx, ty, color=GREY, lw=1.6, ls="--", label="Bild unter $A^T$", zorder=4)
     _grenzen(ax, px + qx + tx, py + qy + ty)
@@ -131,17 +131,17 @@ def plot_basiswechsel(f1=BASIS_FOLIE_6[0], f2=BASIS_FOLIE_6[1],
             ax.plot([i * b[0] - n * a[0], i * b[0] + n * a[0]],
                     [i * b[1] - n * a[1], i * b[1] + n * a[1]],
                     color=GRID, lw=0.6, zorder=1)
-        ax.plot(xs + xs[:1], ys + ys[:1], color=RED if ax is links else INK,
+        ax.plot(xs + xs[:1], ys + ys[:1], color=ORIGINAL if ax is links else RED,
                 lw=2, zorder=3)
         ax.plot([xs[punkt]], [ys[punkt]], marker="s", ms=6, color=INK, zorder=5)
         _grenzen(ax, xs + [a[0], b[0]], ys + [a[1], b[1]], schritt=1 if ax is links else 2)
         ax.grid(False)
-    _pfeil(links, (1, 0), RED, "e₁")
-    _pfeil(links, (0, 1), RED, "e₂")
-    _pfeil(rechts, tuple(map(float, f1)), INK, "f₁")
-    _pfeil(rechts, tuple(map(float, f2)), INK, "f₂")
-    links.set_title("Basis e₁, e₂", fontsize=12, loc="left", pad=12)
-    rechts.set_title("Basis f₁, f₂", fontsize=12, loc="left", pad=12)
+    _pfeil(links, (1, 0), ORIGINAL, "e₁")
+    _pfeil(links, (0, 1), ORIGINAL, "e₂")
+    _pfeil(rechts, tuple(map(float, f1)), RED, "f₁")
+    _pfeil(rechts, tuple(map(float, f2)), RED, "f₂")
+    links.set_title("Basis e₁, e₂", loc="left", pad=12, **TITLE)
+    rechts.set_title("Basis f₁, f₂", loc="left", pad=12, **TITLE)
     fig.tight_layout()
     return _finish(fig)
 
@@ -153,7 +153,7 @@ def plot_rotationsreihe(variante: str = "beide", F=BUCHSTABE_F_AUFGABE, T=(15, 0
     Aufgabe 2: der Buchstabe F für φ = 0°, 30°, …, 330°.
 
     variante "a": Rot(φ)·(F + T), "b": F + Rot(φ)·T, "beide": nebeneinander.
-    φ = 0° ist im Akzent hervorgehoben.
+    φ = 0° ist in Orange hervorgehoben.
     """
     import matplotlib.pyplot as plt
 

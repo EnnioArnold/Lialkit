@@ -3,8 +3,8 @@
 Zeichnungen zu SW 7 und 8: Skalarprodukt mit Projektion, Regressionsgerade
 mit Fehlern und die Projektion auf den Spaltenraum.
 
-Gestaltung wie in plots.py: Akzent (Lavendel) für das Gegebene, Tinte für das
-Ergebnis, grau gestrichelt für Hilfslinien.
+Gestaltung wie in plots.py: Orange für das Hervorgehobene (gegebene Vektoren,
+Datenpunkte), Tinte für das Übrige, Ash gestrichelt für Hilfslinien.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ GRAU = GREY
 @_swiss
 def plot_skalarprodukt(a, b, titel: str = "", groesse: float = 5.5):
     """
-    Folie 8/9: a (Akzent) und b (Tinte) in der Ebene, dazu die Projektion von
+    Folie 8/9: a (Orange) und b (Tinte) in der Ebene, dazu die Projektion von
     b auf a (grau gestrichelt, mit dem Lot) und der Winkel φ in der Überschrift.
     """
     import matplotlib.pyplot as plt
@@ -55,7 +55,7 @@ def plot_skalarprodukt(a, b, titel: str = "", groesse: float = 5.5):
 @_swiss
 def plot_regression(t, b=None, titel: str = "", groesse: float = 5.0):
     """
-    Folie 9 und 21: links die Datenpunkte (Akzent), die Regressionsgerade
+    Folie 9 und 21: links die Datenpunkte (Orange), die Regressionsgerade
     (Tinte) und die Fehler (grau gestrichelt); bei genau drei Punkten rechts
     dasselbe im Raum: b, die Ebene C(A), die Projektion p = Ax̂ und der Fehler e.
     """
@@ -91,8 +91,8 @@ def plot_regression(t, b=None, titel: str = "", groesse: float = 5.0):
         a3.plot([0, bb[0]], [0, bb[1]], [0, bb[2]], color=RED, lw=2)
         a3.plot([0, pp[0]], [0, pp[1]], [0, pp[2]], color=INK, lw=2)
         a3.plot([pp[0], bb[0]], [pp[1], bb[1]], [pp[2], bb[2]], color=GRAU, lw=1.5, ls="--")
-        for v, name, farbe in ((bb, "b", RED), (pp, "p = Ax̂", INK)):
-            a3.text(*v, " " + name, color=farbe, fontsize=11, fontweight="bold")
+        for v, name, farbe, ha in ((bb, "b  ", RED, "right"), (pp, "  p = Ax̂", INK, "left")):
+            a3.text(*v, name, color=farbe, fontsize=11, fontweight="bold", ha=ha)  # b links, p rechts: liegen oft nah
     fig.tight_layout()
     return _finish(fig)
 
@@ -100,7 +100,7 @@ def plot_regression(t, b=None, titel: str = "", groesse: float = 5.0):
 @_swiss
 def plot_mehrfachregression(X, y, titel: str = "", groesse: float = 5.0):
     """
-    Folien 12 und 18 bis 21: links beobachtetes y (Akzent) gegen vorhergesagtes ŷ
+    Folien 12 und 18 bis 21: links beobachtetes y (Orange) gegen vorhergesagtes ŷ
     (liegt die Wolke auf der Diagonalen, ist R² nahe 1; Fehler e grau gestrichelt),
     rechts SQT, SQE und SQR als Balken (SQT = SQE + SQR).
     """

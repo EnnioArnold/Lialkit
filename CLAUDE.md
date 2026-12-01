@@ -7,8 +7,8 @@ darum muss ein Ordner `lialkit` (oder Symlink darauf) im Elternordner liegen / a
 
 ## Aufbau
 `rechnen/` Rechenkern (exakt mit Brüchen, Ergebnis-Klassen `*Result` mit `steps`/`highlights`),
-`grafik/` Matplotlib-Zeichnungen (`plots*.py`, Lavendel-Akzent Original, Tinte Bild) und Manim-Animationen (`anim.py`),
-`aufgaben/` Übungsaufgaben (`exercises.py`, Schlüssel `SW<n>.<aufgabe>`), `design.py` Tokens (Farben, Radien, Schriften: nur hier ändern), `app/lialkit_qt.py` Fenster, `tests/` ein Skript je Modul.
+`grafik/` Matplotlib-Zeichnungen (`plots*.py`, Original Charcoal, Bild Orange), Manim-Animationen (`anim.py`) und Partikel (`particles.py`),
+`aufgaben/` Übungsaufgaben (`exercises.py`, Schlüssel `SW<n>.<aufgabe>`), `design.py` Tokens (Replicate-Look; Farben, Radien, Schriften: nur hier ändern), `assets/fonts/` mitgelieferte Schriften, `app/lialkit_qt.py` Fenster, `tests/` ein Skript je Modul.
 
 ## Woche hinzufügen (Checkliste)
 1. Material lesen (Folien, Übungen, Lösungen, Notiz-md in `Week n/`). Mit Vorwoche per Textvergleich prüfen: manchmal ist der Stoff identisch (SW6 = SW5).
