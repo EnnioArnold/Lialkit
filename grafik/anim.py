@@ -1047,7 +1047,16 @@ def _build_map_scenes():
 SCENE_NAMES = {"step": "StepScene", "full": "FullScene", "pivots": "PivotScene",
                "vec_dot": "DotScene", "vec_cross": "CrossScene",
                "vec_spat": "SpatScene", "vec_angle": "AngleScene",
-               "vec_proj": "ProjectionScene", "abbild": "AbbildScene"}
+               "vec_proj": "ProjectionScene", "abbild": "AbbildScene",
+               # SW7 bis SW9, gebaut in anim_sw79.py
+               "drehzentrum": "DrehzentrumScene", "proj_ebene": "ProjektionEbeneScene",
+               "regr_ebene": "RegressionsebeneScene"}
+
+
+def _build_sw79_scenes():
+    """Szenen zu SW7–SW9 (Drehung um ein Zentrum, Projektion auf eine Ebene, Regressionsebene)."""
+    from .anim_sw79 import build
+    return build()
 
 
 # --------------------------------------------------------------------------
@@ -1077,6 +1086,7 @@ for _key, _cls in _build().items():
 
 #: Welche Funktion die Szene baut; alles andere kommt aus _build_scenes.
 _BUILDERS = {"abbild": "_build_map_scenes",
+             **{k: "_build_sw79_scenes" for k in ("drehzentrum", "proj_ebene", "regr_ebene")},
              **{k: "_build_vector_scenes" for k in SCENE_NAMES if k.startswith("vec_")}}
 
 _PROGRESS = re.compile(r"(\d+)\s*%")
