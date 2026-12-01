@@ -139,7 +139,7 @@ def lu(A, pivot: bool = True, decimal: bool = False,
             order[c], order[choice] = order[choice], order[c]
             swapped = True
             steps.append(Step(
-                f"Zeilentausch R{c + 1} ↔ R{choice + 1}",
+                f"Zeilentausch Zeile {c + 1} ↔ Zeile {choice + 1}",
                 detail=f"P_{{{c + 1}{choice + 1}}}",
                 items=[("R", Matrix(U))],
                 note="An der Pivotstelle stand eine 0. Die bereits berechneten "
@@ -153,10 +153,12 @@ def lu(A, pivot: bool = True, decimal: bool = False,
             L[r][c] = factor
             U[r] = [a - factor * b for a, b in zip(U[r], U[c])]
             steps.append(Step(
-                f"Zeile {r + 1} eliminieren",
+                f"Zeile {r + 1} eliminieren (E{r + 1}{c + 1})",
                 detail=tex_row_op(r, c, -factor, decimal),
                 items=[("R", Matrix(U))],
-                note=f"Der Faktor {fmt(factor, decimal)} wird an die Stelle "
+                note=f"Eliminationsmatrix E{r + 1}{c + 1} (SW 3, Folie 18): "
+                     f"a{r + 1}{c + 1} verschwindet. Der Faktor "
+                     f"{fmt(factor, decimal)} wird an die Stelle "
                      f"({r + 1}, {c + 1}) von L geschrieben."))
 
     Lm, Rm = Matrix(L), Matrix(U)

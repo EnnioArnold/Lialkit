@@ -210,13 +210,14 @@ def _naeherung_matrix(A: Matrix) -> bool:
     return any(v.denominator > 10 ** 6 for r in A.rows for v in r)
 
 
-def pruefe_orthogonal(A, decimal: bool = False) -> OrthogonalResult:
+def pruefe_orthogonal(A, decimal: bool = False, zeilen: bool = False) -> OrthogonalResult:
     """
     Prüft, ob A eine orthogonale Abbildung ist (Folie 17): Spalten normiert und
-    paarweise senkrecht, also AᵀA = E, A⁻¹ = Aᵀ und det A = ±1.
+    paarweise senkrecht, also AᵀA = I, A⁻¹ = Aᵀ und det A = ±1.
 
     Bei Erfolg die Einordnung: det = 1 Drehung, det = −1 Spiegelung (in der
     Ebene; im Raum Drehspiegelung). Bei Misserfolg die Begründung.
+    Mit `zeilen=True` werden die Zeilen geprüft (SW7 Aufgabe 4a/b, AAᵀ = I).
     """
     A = A if isinstance(A, Matrix) else Matrix(A)
     if A.augmented:
@@ -224,34 +225,36 @@ def pruefe_orthogonal(A, decimal: bool = False) -> OrthogonalResult:
     if not A.is_square():
         raise ValueError("Orthogonal kann nur eine quadratische Matrix sein")
     n = A.n
-    spalten = [A.column(j) for j in range(n)]
+    wer, k = ("Zeilen", "z") if zeilen else ("Spalten", "a")
+    spalten = [A.row(j) if zeilen else A.column(j) for j in range(n)]
     steps = []
 
     laengen = [s.norm() for s in spalten]
     ok_laenge = all(abs(float(l) - 1) < 1e-9 for l in laengen)
     steps.append(Step(
-        "Längen der Spalten", items=[("A", A)],
-        detail=", \\quad ".join(f"|a_{{{j + 1}}}| = {_zahl(l)}"
+        f"Längen der {wer}", items=[("A", A)],
+        detail=", \\quad ".join(f"|{k}_{{{j + 1}}}| = {_zahl(l)}"
                                 for j, l in enumerate(laengen)),
-        note="Alle Spalten haben die Länge 1." if ok_laenge
-        else "Nicht alle Spalten sind auf 1 normiert."))
+        note=f"Alle {wer} haben die Länge 1." if ok_laenge
+        else f"Nicht alle {wer} sind auf 1 normiert."))
 
     paare = [(i, j, spalten[i].dot(spalten[j]))
              for i in range(n) for j in range(i + 1, n)]
     ok_senkrecht = all(abs(float(p)) < 1e-9 for _, _, p in paare)
     if paare:
         steps.append(Step(
-            "Spalten paarweise senkrecht?",
-            detail=", \\quad ".join(f"a_{{{i + 1}}} \\cdot a_{{{j + 1}}} = {_zahl(p)}"
+            f"{wer} paarweise senkrecht?",
+            detail=", \\quad ".join(f"{k}_{{{i + 1}}}^T {k}_{{{j + 1}}} = {_zahl(p)}"
                                     for i, j, p in paare),
             note="Alle Skalarprodukte sind 0." if ok_senkrecht
-            else "Mindestens zwei Spalten stehen nicht senkrecht aufeinander."))
+            else f"Mindestens zwei {wer} stehen nicht senkrecht aufeinander."))
 
-    ATA = A.T @ A
+    ATA = A @ A.T if zeilen else A.T @ A
     gleich_E = _nah(ATA, Matrix.identity(n))
-    steps.append(Step("Kontrolle: AᵀA = E", items=[("A^T A", ATA)],
+    name = "A A^T" if zeilen else "A^T A"
+    steps.append(Step(f"Kontrolle: {'AAᵀ' if zeilen else 'AᵀA'} = I", items=[(name, ATA)],
                       note="Dann ist A⁻¹ = Aᵀ." if gleich_E
-                      else "AᵀA ist nicht die Einheitsmatrix."))
+                      else f"{'AAᵀ' if zeilen else 'AᵀA'} ist nicht die Einheitsmatrix I."))
 
     d = det(A).value
     ok_det = abs(float(d) * float(d) - 1) < 1e-9
@@ -266,10 +269,50 @@ def pruefe_orthogonal(A, decimal: bool = False) -> OrthogonalResult:
                "eine Drehspiegelung (det = −1, Drehsinn kehrt um)")
         art = f"A ist orthogonal: längen- und winkeltreu, {wie}."
     else:
-        grund = ("Spalten nicht normiert" if not ok_laenge else
-                 "Spalten nicht senkrecht" if not ok_senkrecht else "AᵀA ≠ E")
+        grund = (f"{wer} nicht normiert" if not ok_laenge else
+                 f"{wer} nicht senkrecht" if not ok_senkrecht else "AᵀA ≠ I")
         art = f"A ist nicht orthogonal ({grund})."
     steps.append(Step("Ergebnis", note=art))
     out = OrthogonalResult(A, ist, d, art, decimal)
+    if ist:
+        out.highlights.append(("A^{-1} = A^T", A.T))
     out.steps = steps
+    return out
+
+
+# ==========================================================================
+# Dyadisches Produkt (SW8 Aufgabe 1b, Notizen SW9)
+# ==========================================================================
+
+class DyadischResult(Result):
+    title = "Skalarprodukt aᵀb und dyadisches Produkt abᵀ"
+
+    def __init__(self, a: Vector, b: Vector, wert: Num, M: Matrix, decimal: bool = False):
+        super().__init__(decimal)
+        self.a, self.b, self.wert, self.matrix = a, b, wert, M
+        self.summary = ("aᵀb (1×n mal n×1) ist eine Zahl, abᵀ (n×1 mal 1×n) eine "
+                        "n×n-Matrix (Notizen SW9: Skalarprodukt und dyadisches Produkt).")
+        self.highlights = [("a^T b", wert), ("a\\,b^T", M)]
+
+
+def dyadisches_produkt(a, b, decimal: bool = False) -> DyadischResult:
+    """
+    Skalarprodukt aᵀb und dyadisches Produkt abᵀ nebeneinander (SW8 Aufgabe 1:
+    a = (1, 2, 3), b = (2, 1, 3) gibt aᵀb = 13 und abᵀ = (2 1 3; 4 2 6; 6 3 9)).
+    """
+    a, b = _vec(a), _vec(b)
+    a._check(b)
+    wert = a.dot(b)
+    M = a.as_matrix() @ b.as_row()
+    summe = " + ".join(f"{tex_number(x)} \\cdot {tex_number(y)}" for x, y in zip(a.values, b.values))
+    out = DyadischResult(a, b, wert, M, decimal)
+    out.steps = [
+        Step("Skalarprodukt als Matrixprodukt (Aufgabe 1a)",
+             detail=f"a \\cdot b = a^T b = {summe} = {tex_number(wert)}",
+             items=[("a^T", a.as_row()), ("b", b)],
+             note="Zeile mal Spalte: (1×n)(n×1) = 1×1, also eine Zahl."),
+        Step("Dyadisches Produkt (Aufgabe 1b)", detail=r"a\,b^T",
+             items=[("a", a), ("b^T", b.as_row()), ("a\\,b^T", M)],
+             note="Spalte mal Zeile: (n×1)(1×n) = n×n, Eintrag (i, j) ist aᵢbⱼ."),
+    ]
     return out

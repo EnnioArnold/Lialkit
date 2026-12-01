@@ -137,7 +137,7 @@ except ValueError:
     pass
 
 print("Aufgabe SW7.F23 (Folie 23, ohne Musterlösung)")
-check(liste("SW7") == ["SW7.F23"], f"liste: {liste('SW7')}")
+check("SW7.F23" in liste("SW7") and "SW7.1a" in liste("SW7"), f"liste: {liste('SW7')}")
 a = aufgabe("SW7.F23")
 check("keine Musterlösung" in a.note and repr(a) and a._repr_html_(), "gekennzeichnet")
 check(loese("SW7.F23").matrix.rows == [[0, -1, 5], [1, 0, 1], [0, 0, 1]], "loese: 90° um (2,3)")
