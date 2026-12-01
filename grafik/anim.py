@@ -1081,6 +1081,16 @@ _BUILDERS = {"abbild": "_build_map_scenes",
 
 _PROGRESS = re.compile(r"(\d+)\s*%")
 
+# SW 10: Eigenvektor-Szene, gebaut in anim_eigen.py (Auftrag: job_from_eigen).
+SCENE_NAMES["eigen"] = "EigenScene"
+_BUILDERS["eigen"] = "_build_eigen_scenes"
+
+
+def _build_eigen_scenes():
+    from .anim_eigen import build_scenes
+    return build_scenes()
+
+
 
 def _package() -> tuple[str, str]:
     """(Name des Pakets, Ordner, der es enthält) — damit der Kindprozess es importieren kann."""
