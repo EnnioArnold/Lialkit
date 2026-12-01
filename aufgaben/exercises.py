@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
-Die Übungsaufgaben aus den Semesterwochen 1 bis 10.
-Die Übungsaufgaben aus den Semesterwochen 1 bis 9 und 11.
-Die Übungsaufgaben aus den Semesterwochen 1 bis 9 und 12.
+Die Übungsaufgaben aus den Semesterwochen 1 bis 12.
 
 Die Aufgaben stehen hier als Daten, nicht als fertige Antworten. Du holst
 dir eine Aufgabe, rechnest selbst und vergleichst — das ist der Zweck.

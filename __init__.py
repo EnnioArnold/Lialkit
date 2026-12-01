@@ -23,6 +23,7 @@ Kurzübersicht
     skalarprodukt(u, v)         # Länge, Winkel, Projektionslänge (SW 7)
     drehung_um_zentrum(90, (2, 3))   # homogene Koordinaten (SW 7)
     regression([(0, 6), (1, 0), (2, 0)])   # Regressionsgerade (SW 8)
+    plot_projektion_raum(A, b)  # b, p und e ⟂ C(A) im Raum (SW 8)
     mehrfachregression(X, y)    # mehrere Einflussgrössen, P, Q, R² (SW 9)
     eigenwerte([[2, 1], [1, 2]])          # λ1 = 3, λ2 = 1 mit Eigenvektoren (SW 10)
     spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (SW 10)
@@ -30,7 +31,6 @@ Kurzübersicht
     diagonalisieren(A)          # A = VΛV⁻¹, sonst Jordan-Form (SW 11)
     potenz(A, 100)              # Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀ (SW 11)
     singulaerwertzerlegung(A)   # A = UΣVᵀ, Rang-1-Summe, Bildkompression (SW 12)
-    plot_projektion_raum(A, b)  # b, p und e ⟂ C(A) im Raum (SW 8)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -139,7 +139,6 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("eigen", "rechnen.eigen"), ("plots_eigen", "grafik.plots_eigen"),
                       ("plots_svd", "grafik.plots_svd"),
                       ("plots_raum", "grafik.plots_raum"),
-                      ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
                       ("plots_abbildung", "grafik.plots_abbildung"),
                       ("plots_3d", "grafik.plots_3d"), ("exercises", "aufgaben.exercises"),
                       ("uebung", "aufgaben.uebung")):
@@ -242,26 +241,27 @@ def info() -> str:
         "  transponierte_abbildung (SW 6: was A^T mit denselben Punkten macht)",
         "  skalarprodukt, laenge, normieren, senkrechter_vektor (SW 7)",
         "  pruefe_orthogonal, drehung_um_zentrum, drehung_3d, verschiebung_3d (SW 7)",
+        "  drehung_achse, f_wuerfel, abbilden_3d (Blatt SW 7)",
         "  regression, kleinste_quadrate, projektionsmatrix (SW 8: Regression, Projektion)",
-        "  mehrfachregression, zentriermatrix, residualmatrix (SW 9: multiple Regression, R²)",
+        "  dyadisches_produkt, senkrecht_zu_spaltenraum (Aᵀb = 0), normalmatrix (Blatt SW 8)",
+        "  mehrfachregression, zentriermatrix, residualmatrix, pruefe_pqm (SW 9: multiple Regression, R²)",
         "  eigenwerte, charakteristisches_polynom, eigenwert_eigenschaften (SW 10)",
         "  spektralzerlegung (SW 10: A = VΛVᵀ = Σ λi xi xiᵀ)",
         "  positiv_definit, quadratische_form, diagonalisieren, aehnlich, potenz, markov,",
         "  matrixprodukt_drei_arten (SW 11: Diagonalisierung, Jordan-Form, Aᵏ, Markov)",
         "  singulaerwertzerlegung (svd), bildkompression, rang_k_approximation (SW 12: SVD)",
-        "  drehung_achse, f_wuerfel, abbilden_3d, dyadisches_produkt (Blätter SW 7, SW 8)",
-        "  senkrecht_zu_spaltenraum (Aᵀb = 0), normalmatrix, pruefe_pqm (Blätter SW 8, SW 9)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
-        "  plot_abbildung, plot_basiswechsel, plot_rotationsreihe",
-        "  plot_skalarprodukt (SW 7), plot_regression (SW 8), plot_mehrfachregression (SW 9)",
+        "  plot_gauss_ebenen, plot_gerade_ebene, plot_linearkombination, plot_kreuzprodukt",
+        "  plot_determinante, plot_lr, plot_inverse, plot_abbildung_3d (SW 1–6, 2D/3D)",
+        "  plot_abbildung, plot_basiswechsel, plot_rotationsreihe (SW 5/6)",
+        "  plot_skalarprodukt, plot_homogen_3d, plot_f_wuerfel (SW 7)",
+        "  plot_regression, plot_projektion_raum (SW 8)",
+        "  plot_mehrfachregression, plot_regressionsebene (SW 9)",
         "  plot_eigen, plot_eigen_3d, plot_spektralzerlegung, plot_projektion_reflexion (SW 10)",
         "  plot_quadratische_form(_3d), plot_potenzfolge, plot_diagonalisierung (SW 11)",
         "  plot_svd_abbildung, plot_svd_kugel, plot_bildkompression, plot_singulaerwerte (SW 12)",
-        "  plot_gauss_ebenen, plot_gerade_ebene, plot_linearkombination, plot_kreuzprodukt",
-        "  plot_determinante, plot_lr, plot_inverse, plot_abbildung_3d (SW 1–6, 2D/3D)",
-        "  plot_homogen_3d, plot_f_wuerfel (SW 7), plot_projektion_raum (SW 8), plot_regressionsebene (SW 9)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
