@@ -35,6 +35,8 @@ Kurzübersicht
     cross(u, v)
     spat(u, v, Vector([7, 8, 10]))
     plot_vectors(u, v)
+    plot_gauss_ebenen(A, b)     # SW 2: drei Ebenen, Schnittpunkt/-gerade/leer
+    plot_determinante(A)        # SW 4: |det A| als Spatvolumen
 
 Jedes Ergebnis zeigt sich im Notebook von selbst. `.as_decimal()` schaltet
 auf vier Stellen um, `.latex()` liefert den Rechenweg zum Einfügen in eine
@@ -104,6 +106,9 @@ from .rechnen.svd import (KompressionResult, SVDResult, bildkompression,
                           rang_k_approximation, singulaerwertzerlegung, svd, testbild)
 from .grafik.plots_svd import (plot_bildkompression, plot_singulaerwerte, plot_svd_abbildung,
                                plot_svd_kugel)
+from .grafik.plots_3d import (plot_abbildung_3d, plot_determinante, plot_gauss_ebenen,
+                              plot_gerade_ebene, plot_inverse, plot_kreuzprodukt,
+                              plot_linearkombination, plot_lr)
 
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -124,6 +129,8 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("eigen", "rechnen.eigen"), ("plots_eigen", "grafik.plots_eigen"),
                       ("plots_svd", "grafik.plots_svd"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
+                      ("plots_abbildung", "grafik.plots_abbildung"),
+                      ("plots_3d", "grafik.plots_3d"), ("exercises", "aufgaben.exercises"),
                       ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
     _sys.modules[f"{__name__}.{_alias}"] = _m
@@ -193,6 +200,9 @@ __all__ = [
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
     "plot_transformation", "has_plotly",
+    # Zeichnen SW 1–6 (flach und räumlich)
+    "plot_gauss_ebenen", "plot_gerade_ebene", "plot_linearkombination", "plot_kreuzprodukt",
+    "plot_determinante", "plot_lr", "plot_inverse", "plot_abbildung_3d",
     # Darstellung
     "Result", "Step", "show_matrix", "tex_matrix", "tex_vector", "text_matrix",
 ]
@@ -231,6 +241,8 @@ def info() -> str:
         "  plot_eigen, plot_eigen_3d, plot_spektralzerlegung, plot_projektion_reflexion (SW 10)",
         "  plot_quadratische_form(_3d), plot_potenzfolge, plot_diagonalisierung (SW 11)",
         "  plot_svd_abbildung, plot_svd_kugel, plot_bildkompression, plot_singulaerwerte (SW 12)",
+        "  plot_gauss_ebenen, plot_gerade_ebene, plot_linearkombination, plot_kreuzprodukt",
+        "  plot_determinante, plot_lr, plot_inverse, plot_abbildung_3d (SW 1–6, 2D/3D)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
