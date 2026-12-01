@@ -1,11 +1,12 @@
 # lialkit
 
 Lineare Algebra mit nachvollziehbarem Rechenweg, gebaut zum Modul
-I.BA_LIAL_MM.20 der HSLU. Deckt die Semesterwochen 1 bis 9 ab: Gauss, LR-Zerlegung,
-Inverse und Determinante, Vektorrechnung, lineare Abbildungen (SW5 und SW6),
-Skalarprodukt, orthogonale Abbildungen und homogene Koordinaten (SW7) sowie
-lineare Regression mit orthogonaler Projektion (SW8) und multiple lineare
-Regression mit Bestimmtheitsmass (SW9). Dazu Diagonalisierung und Spektralsatz (SW11).
+I.BA_LIAL_MM.20 der HSLU. Deckt die Semesterwochen 1 bis 12 ab: Gauss, LR-Zerlegung,
+Inverse und Determinante, Vektorrechnung (SW1 bis SW4), lineare Abbildungen (SW5 und SW6),
+Skalarprodukt, orthogonale Abbildungen und homogene Koordinaten (SW7),
+lineare Regression mit orthogonaler Projektion (SW8), multiple lineare
+Regression mit Bestimmtheitsmass (SW9), Eigenwerte und Spektralzerlegung (SW10),
+Diagonalisierung und Spektralsatz (SW11) sowie die Singulärwertzerlegung (SW12).
 
 ## Installieren
 
@@ -18,7 +19,7 @@ pip install manimgx                  # Animationen, freiwillig (Python 3.13+)
 
 manimgx rendert auf der GPU und schreibt das MP4 ohne ffmpeg. Als Rückfall
 geht Manim CE (`brew install cairo pango pkg-config ffmpeg`, `pip install manim`).
-Die Videos folgen dem App-Design: heller Canvas (oder Tinten-Grund im Dunkelmodus), Pastell-Akzente.
+Die Videos folgen dem Design der App (siehe »Design«).
 
 Der Ordner `lialkit/` liegt neben deinen Wochen-Ordnern. Aus einem
 Notebook in `Week 3/` heraus:
@@ -38,21 +39,46 @@ nicht auseinanderlaufen.
 
 ```
 app/        das Fenster (lialkit_qt.py)
-rechnen/    Rechenkern: core, render, solving, factor, inverse, determinant,
-            vectors und abbildung (SW5/6), skalarprodukt und homogen_3d (SW7),
-            regression (SW8), multiple_regression (SW9), diagonalisierung (SW11)
-grafik/     Zeichnungen (plots, plots_abbildung, plots_projektion, plots_diagonalisierung)
-            und Animationen (anim, anim_diagonalisierung)
-            regression (SW8), multiple_regression (SW9)
-grafik/     Zeichnungen (plots, plots_abbildung, plots_projektion, plots_raum) und
-            Animationen (anim, anim_sw79)
+rechnen/    Rechenkern: core, render, solving, factor, inverse, determinant, vectors (SW1–4),
+            abbildung (SW5/6), skalarprodukt und homogen_3d (SW7), regression (SW8),
+            multiple_regression (SW9), eigen (SW10), diagonalisierung (SW11), svd (SW12)
+grafik/     Zeichnungen: plots, plots_3d (SW1–6), plots_abbildung (SW5/6),
+            plots_projektion (SW7–9), plots_raum (Blätter SW7–9), plots_eigen (SW10),
+            plots_diagonalisierung (SW11), plots_svd (SW12)
+            Animationen: anim (Einstieg, render), anim_3d (SW1–6), anim_sw79 (SW7–9),
+            anim_eigen (SW10), anim_diagonalisierung (SW11), anim_svd (SW12);
+            particles (Partikel für Funken und Staub)
 aufgaben/   Übungsaufgaben (exercises) und Vorlage zum Selbstprüfen (uebung)
+design.py   Farben, Radien, Schriften (eine Stelle für App, Zeichnungen, Animationen)
+assets/     mitgelieferte Schriften (fonts/)
 docs/       Architektur-Diagramm
 tests/      ein Testskript je Modul
 ```
 
 Im Notebook bleiben die kurzen Namen: `import lialkit as lk`,
 `from lialkit.exercises import liste`, `lialkit.anim` und so weiter.
+
+## Zeichnungen und Animationen zu SW1 bis SW6 (flach und räumlich)
+
+```python
+lk.plot_gauss_ebenen(A, b)              # SW2: drei Ebenen; Schnittpunkt, -gerade oder leer
+lk.plot_gerade_ebene(g, E)              # SW1 Folie 21 / Aufgabe 4: g: r = p + λu trifft E
+lk.plot_linearkombination([a, b, c], [3, -2, 1], ["a", "b", "c"])   # SW1 Folie 17
+lk.plot_kreuzprodukt(u, v)              # a × b senkrecht, |a × b| = Fläche (SW5/6)
+lk.plot_determinante(A)                 # SW4 Folie 20/22: |det A| als Fläche bzw. Spatvolumen
+lk.plot_lr(A)                           # SW3: Schritte E21, E31, … und P·A = L·R als Zahlenbild
+lk.plot_inverse(A)                      # SW4: x → y = A·x und zurück y → x = A⁻¹·y
+lk.plot_abbildung_3d(A)                 # Einheitswürfel und sein Bild unter A ∈ R³ˣ³
+```
+
+Manim-Szenen (`grafik/anim_3d.py`, gerendert mit `anim.render`):
+`job_from_gauss_ebenen(A|b)` (Szene `gauss_ebenen`) und `job_from_determinante(A)`
+(Szene `det_volumen`, Einheitswürfel → Spat).
+
+Notation wie auf Folien und in den Notizen: Gerade r = p + λu (`Line.u` = `Line.d`),
+Spat als Determinante der Spalten a, b, c, Eliminationsmatrizen E21, E31, E32 im
+LR-Rechenweg, Spiegelung S = R(φ)·S_x·R(−φ). Ergänzt sind die Aufgaben SW1.1a–c,
+SW2.1, SW2.2, SW3.2a/b (ohne Musterlösung; SW3.2b ist als TODO markiert).
 
 ## Lineare Abbildungen (SW5, SW6)
 
@@ -62,7 +88,7 @@ lk.spiegelung_achse(30)                # Spiegelung an der Achse bei 30°
 lk.abbilden(lk.scherung(1), lk.BUCHSTABE_F_FOLIEN)   # Bildpunkte Q = A·P
 lk.zusammensetzen(A, B)                # erst A, dann B, also B·A
 lk.finde_abbildung([(0,0),(1,0),(1,1),(0,1),(0,0)])   # Matrix aus der Bildfigur
-lk.plot_abbildung(A)                   # Original Lavendel, Bild Tinte
+lk.plot_abbildung(A)                   # Original Charcoal, Bild Orange
 ```
 
 **SW6** behandelt denselben Stoff wie SW5 (gleiche Folien, gleiches Blatt, nur
@@ -177,7 +203,7 @@ lk.plot_regressionsebene([[1, 1], [2, 1], [2, 2], [1, 2]], [1, 2, 3, 3])   # Ebe
 
 Die Animation »regr_ebene« zeigt die Punktwolke, die Ebene und die Residuen.
 
-**Offen (TODO):** Die Musterlösung zu SW7 Aufgaben 6 bis 9 verweist nur auf ein
+**Offen zu SW7 bis SW9 (TODO):** Die Musterlösung zu SW7 Aufgaben 6 bis 9 verweist nur auf ein
 Notebook, das nicht vorliegt; F und T der Aufgaben 6/7 sind aus der Zeichnung
 abgelesen, die Würfel-Lage von Aufgabe 8 ist nachgebaut. Die Lösung zu SW7.5a
 wiederholt nur die Frage. Drei Stellen der Musterlösung passen nicht zur Rechnung
@@ -187,6 +213,35 @@ SW7.5b (Vorzeichen der Translationen; die Matrix in 5c stimmt). Die Vektoren mit
 Projektion 0 in SW8.2a/3a gibt die Musterlösung nicht an. Auf Folie 23 steht
 kein Drehwinkel; SW7.F23 nimmt 90°. Die 3D-Szenen in manimgx stehen etwas links
 im Bild (gilt auch für die älteren Vektorszenen).
+
+## Eigenwerte, Eigenvektoren und Spektralzerlegung (SW10)
+
+```python
+e = lk.eigenwerte([[2, 1], [1, 2]])      # Folien 9/10: λ1 = 3, λ2 = 1
+e.eigenwerte, e.eigenwerte_tex           # exakt; irrational als Wurzelform, z. B. 2 + \sqrt{2}
+e.richtungen                             # (1, 1)ᵀ, (1, −1)ᵀ  exakt (Gauss aus (A − λi I)x = 0)
+e.eigenvektoren, e.V, e.Lambda           # auf Länge 1 normiert (1/√2 als Gleitkomma), V, Λ
+lk.eigenwerte(A, absteigend=False)       # Reihenfolge aufsteigend (Lösung 6)
+lk.charakteristisches_polynom(A)         # det(A − λI) exakt, auch 3×3 (Laplace)
+lk.eigenwert_eigenschaften(A, k=2, c=1)  # spur = Σλ, det = Πλ, A + cI, A^k, A⁻¹, Aᵀ, Dreiecksmatrix
+s = lk.spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (Folien 19–23)
+s.terme                                  # die Rang-1-Matrizen xi xiᵀ, exakt (z. B. ½·(1 1; 1 1))
+lk.plot_eigen(A)                         # Einheitsquadrat → Raute, Eigengeraden, Eigenvektor-Stern
+lk.plot_eigen_3d(A3)                     # Einheitskugel → Ellipsoid, Eigenvektoren als Achsen
+lk.plot_spektralzerlegung(A)             # Bild von A als Summe der Rang-1-Bilder (2D und 3D)
+lk.plot_projektion_reflexion((1, 3))     # Aufgaben 1 und 5: Px und Rx = (2P − I)x
+```
+
+Rationale Eigenwerte werden über rationale Nullstellen und Polynomdivision
+exakt gefunden; bleibt ein quadratischer Rest, löst ihn die pq-Formel wie in
+den Notizen (λ1,2 = 2 ± √(2² − 3)). Irrationale Eigenwerte stehen im Rechenweg
+in Wurzelform, ihre Eigenvektoren sind numerisch (vier Stellen, mit Hinweis).
+Komplexe Eigenwerte und nicht diagonalisierbare Matrizen werden gemeldet.
+Das Vorzeichen der Eigenvektoren ist frei; das Kit wählt den ersten Eintrag
+positiv (Lösung 4 schreibt x2 = 1/√13·(−3, 2)ᵀ, das Kit 1/√13·(3, −2)ᵀ).
+Aufgaben: `loese("SW10.1")` bis `loese("SW10.6")`. Animation: Szene `eigen`
+(`grafik/anim_eigen.py`, `job_from_eigen(A)`): ein Kranz von Vektoren dreht
+sich unter A, nur die Eigenrichtungen bleiben und leuchten auf.
 
 ## Diagonalisierung, Spektralsatz (SW11)
 
@@ -216,10 +271,11 @@ und in `V_normiert`. Irrationale Eigenwerte (Fibonacci) rechnet das Kit dezimal,
 Aᵏ selbst bleibt exakt. Die Manim-Szene `diag` (`anim.job_from_diagonalisierung(A)`)
 zeigt V⁻¹ → Λ → V am Gitter der Eigenbasis.
 
-**Offen (TODO):** Die Eigenwertrechnung ist vorübergehend in `diagonalisierung.py`
-dupliziert und soll nach dem Merge von SW10 auf `rechnen/eigen.py` umgestellt werden.
-Jordan-Blöcke grösser als 2 × 2 werden nicht berechnet. Lösung 4 nennt den
+Polynom und Eigenwerte kommen aus `rechnen/eigen.py` (SW10), ebenso in der SVD.
+
+**Offen (TODO):** Jordan-Blöcke grösser als 2 × 2 werden nicht berechnet. Lösung 4 nennt den
 Drehwinkel −1.290 ≡ −68.162°; arctan(−4/3) ist aber −53.13° (im Rechenweg vermerkt).
+
 ## Singulärwertzerlegung (SW12)
 
 ```python
@@ -252,27 +308,6 @@ Einheitskreis.
 m·n = 4067. In Lösung 3 hat die dritte Spalte von V einen Druckfehler
 (−1/√3 (1, 1, 1)); richtig ist v₃ = 1/√3 (1, −1, 1). Lösung 4 hat bei u₁, u₂,
 v₁, v₂ das umgekehrte Vorzeichen (ebenso richtig).
-## Zeichnungen und Animationen zu SW1 bis SW6 (flach und räumlich)
-
-```python
-lk.plot_gauss_ebenen(A, b)              # SW2: drei Ebenen; Schnittpunkt, -gerade oder leer
-lk.plot_gerade_ebene(g, E)              # SW1 Folie 21 / Aufgabe 4: g: r = p + λu trifft E
-lk.plot_linearkombination([a, b, c], [3, -2, 1], ["a", "b", "c"])   # SW1 Folie 17
-lk.plot_kreuzprodukt(u, v)              # a × b senkrecht, |a × b| = Fläche (SW5/6)
-lk.plot_determinante(A)                 # SW4 Folie 20/22: |det A| als Fläche bzw. Spatvolumen
-lk.plot_lr(A)                           # SW3: Schritte E21, E31, … und P·A = L·R als Zahlenbild
-lk.plot_inverse(A)                      # SW4: x → y = A·x und zurück y → x = A⁻¹·y
-lk.plot_abbildung_3d(A)                 # Einheitswürfel und sein Bild unter A ∈ R³ˣ³
-```
-
-Manim-Szenen (`grafik/anim_3d.py`, gerendert mit `anim.render`):
-`job_from_gauss_ebenen(A|b)` (Szene `gauss_ebenen`) und `job_from_determinante(A)`
-(Szene `det_volumen`, Einheitswürfel → Spat).
-
-Notation wie auf Folien und in den Notizen: Gerade r = p + λu (`Line.u` = `Line.d`),
-Spat als Determinante der Spalten a, b, c, Eliminationsmatrizen E21, E31, E32 im
-LR-Rechenweg, Spiegelung S = R(φ)·S_x·R(−φ). Ergänzt sind die Aufgaben SW1.1a–c,
-SW2.1, SW2.2, SW3.2a/b (ohne Musterlösung; SW3.2b ist als TODO markiert).
 
 ## Genauigkeit
 
@@ -289,12 +324,12 @@ sie exakt: `|(3,4)| = 5`, nicht `5.0000`.
 ```python
 from lialkit.exercises import liste, aufgabe, loese
 
-liste('SW8')          # welche es gibt (SW1 bis SW9)
+liste('SW8')          # welche es gibt (SW1 bis SW12)
 aufgabe('SW3.1a')     # die Angabe
 loese('SW3.1a')       # durchgerechnet
 ```
 
-Enthalten sind die Aufgaben der Wochen 1 bis 9, zuletzt SW5.1a–e und SW5.2a/b
+Enthalten sind die Aufgaben der Wochen 1 bis 12, darunter SW5.1a–e und SW5.2a/b
 (lineare Abbildungen). Das Blatt von SW6 ist dasselbe; es steht als
 SW6.1a–e und SW6.2a/b mit denselben Daten und Lösungen noch einmal da.
 
@@ -309,8 +344,13 @@ SW8.F14, F18, F19 (Projektion, Regression, Projektionsmatrix) und SW9.F5
 keine Musterlösung, die Zahlen der Folien und der Nachmittags-Notizen dienen als
 Kontrolle.
 
+SW10 hat ein Blatt mit Musterlösung: SW10.1 bis SW10.6.
+
 SW11 hat ein Blatt mit Musterlösung: SW11.1a/b, SW11.2 bis SW11.8. Dazu die
 Beispiele der Folien als SW11.F9, F10, F15, F18a/b, F22, F23, F25 und F26.
+
+SW12 hat ein Blatt mit Musterlösung: SW12.1 bis SW12.5, dazu die Folienbeispiele
+SW12.F15 und SW12.F20.
 
 **Eine Aufgabe ist bewusst offen gelassen:** SW3 Aufgabe 3 verlangt, dass
 du den LR-Algorithmus selbst programmierst. Dafür gibt es ein Gerüst mit
@@ -388,41 +428,16 @@ den Bericht.
 Der Regler Gauss / Gauss-Jordan oben rechts gilt nur für die Gauss-Seite und
 ist auf den anderen beiden ausgegraut.
 
-## Eigenwerte, Eigenvektoren und Spektralzerlegung (SW10)
-
-```python
-e = lk.eigenwerte([[2, 1], [1, 2]])      # Folien 9/10: λ1 = 3, λ2 = 1
-e.eigenwerte, e.eigenwerte_tex           # exakt; irrational als Wurzelform, z. B. 2 + \sqrt{2}
-e.richtungen                             # (1, 1)ᵀ, (1, −1)ᵀ  exakt (Gauss aus (A − λi I)x = 0)
-e.eigenvektoren, e.V, e.Lambda           # auf Länge 1 normiert (1/√2 als Gleitkomma), V, Λ
-lk.eigenwerte(A, absteigend=False)       # Reihenfolge aufsteigend (Lösung 6)
-lk.charakteristisches_polynom(A)         # det(A − λI) exakt, auch 3×3 (Laplace)
-lk.eigenwert_eigenschaften(A, k=2, c=1)  # spur = Σλ, det = Πλ, A + cI, A^k, A⁻¹, Aᵀ, Dreiecksmatrix
-s = lk.spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (Folien 19–23)
-s.terme                                  # die Rang-1-Matrizen xi xiᵀ, exakt (z. B. ½·(1 1; 1 1))
-lk.plot_eigen(A)                         # Einheitsquadrat → Raute, Eigengeraden, Eigenvektor-Stern
-lk.plot_eigen_3d(A3)                     # Einheitskugel → Ellipsoid, Eigenvektoren als Achsen
-lk.plot_spektralzerlegung(A)             # Bild von A als Summe der Rang-1-Bilder (2D und 3D)
-lk.plot_projektion_reflexion((1, 3))     # Aufgaben 1 und 5: Px und Rx = (2P − I)x
-```
-
-Rationale Eigenwerte werden über rationale Nullstellen und Polynomdivision
-exakt gefunden; bleibt ein quadratischer Rest, löst ihn die pq-Formel wie in
-den Notizen (λ1,2 = 2 ± √(2² − 3)). Irrationale Eigenwerte stehen im Rechenweg
-in Wurzelform, ihre Eigenvektoren sind numerisch (vier Stellen, mit Hinweis).
-Komplexe Eigenwerte und nicht diagonalisierbare Matrizen werden gemeldet.
-Das Vorzeichen der Eigenvektoren ist frei; das Kit wählt den ersten Eintrag
-positiv (Lösung 4 schreibt x2 = 1/√13·(−3, 2)ᵀ, das Kit 1/√13·(3, −2)ᵀ).
-Aufgaben: `loese("SW10.1")` bis `loese("SW10.6")`. Animation: Szene `eigen`
-(`grafik/anim_eigen.py`, `job_from_eigen(A)`): ein Kranz von Vektoren dreht
-sich unter A, nur die Eigenrichtungen bleiben und leuchten auf.
-
 ## Geprüft gegen
 
-SW10: Folien 4, 9–12 (A = (2 1; 1 2) und (1 3; 3 1), Raute Q = AP), 17 (det = −8,
-spur = 2), 19–23 (V, Λ, Rang-1-Matrizen und Kontrolle) sowie alle sechs Lösungen aus
-lial-sw-10-loesungen.pdf; 3×3-Fälle (2 ± √2, doppelter Eigenwert, Dreiecksmatrix)
-mit Spur, Determinante und VΛVᵀ = A nachgerechnet (`tests/tests_eigen.py`).
+SW3, SW4: Die Ergebnisse sind Zahl für Zahl mit `lial-sw-04-loesungen.pdf` verglichen
+worden: Determinanten und Inversen der Aufgaben 1 und 2, einschliesslich
+der beiden singulären Matrizen. Die LR-Zerlegungen aus SW3 sind über
+`L · R = P · A` und `A · x = b` nachgerechnet.
+
+SW6: Folie 7 (Q = A·P mit f₁ = (3, −1)ᵀ, f₂ = (−1, 2)ᵀ) und die Musterlösung
+lial-sw-06-loesungen.pdf (Aufgabe 1a, 1c, 1d). Neu hinzugekommen ist nur die
+Transponierte.
 
 SW7: Folie 5 und 6 (|(4,3)| = 5, a⁰ = (0.8, 0.6)), Folie 22 (T·R und R·T mit
 den Matrizen der Folie) und Folie 25/26 (3D-Matrizen). SW8: Folie 9 mit den
@@ -438,14 +453,10 @@ SW9: Gewichtheber-Beispiel Folien 5 bis 21: P (Folie 14, z. B. P₁₁ = 0.76946
 ŷ und e (Folien 14 und 15), SQT = 3075.2, SQR ≈ 288.7047 und R² ≈ 0.9061 (Folie 21);
 dazu die Probe, dass eine Einflussgrösse die Gerade aus SW8 ergibt.
 
-SW6: Folie 7 (Q = A·P mit f₁ = (3, −1)ᵀ, f₂ = (−1, 2)ᵀ) und die Musterlösung
-lial-sw-06-loesungen.pdf (Aufgabe 1a, 1c, 1d). Neu hinzugekommen ist nur die
-Transponierte.
-
-Die Ergebnisse sind Zahl für Zahl mit `lial-sw-04-loesungen.pdf` verglichen
-worden: Determinanten und Inversen der Aufgaben 1 und 2, einschliesslich
-der beiden singulären Matrizen. Die LR-Zerlegungen aus SW3 sind über
-`L · R = P · A` und `A · x = b` nachgerechnet.
+SW10: Folien 4, 9–12 (A = (2 1; 1 2) und (1 3; 3 1), Raute Q = AP), 17 (det = −8,
+spur = 2), 19–23 (V, Λ, Rang-1-Matrizen und Kontrolle) sowie alle sechs Lösungen aus
+lial-sw-10-loesungen.pdf; 3×3-Fälle (2 ± √2, doppelter Eigenwert, Dreiecksmatrix)
+mit Spur, Determinante und VΛVᵀ = A nachgerechnet (`tests/tests_eigen.py`).
 
 SW11: Lösungen 1 bis 8 (ac − b² = −3; Pivots und Determinanten 1, 2;
 (x₁ − 2x₂)² + 2x₂²; λ = 4, −1 mit x = [1, 2]ᵀ, [1, −3]ᵀ; λ² − 6/5λ + 1;
@@ -490,16 +501,13 @@ der Gestaltungsprinzipien, kein Produkt von und nicht verbunden mit Replicate.
 
 ## Tests
 
+Ein Skript je Modul, Aufruf aus dem Repo-Ordner:
+
 ```bash
-python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, diagonalisierung, core, gauss, factor, inverse,
-python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app
-python3 tests/tests_eigen.py        # SW10: Eigenwerte, Spektralzerlegung, Zeichnungen
-python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
-python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, svd (SW12)
-python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
-python3 tests/tests_determinant.py  # vectors, exercises, plots, plots_3d, anim, app
-python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
-python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, design, particles
-python3 tests/tests_abbildung.py    # ebenso sw6, sw7, sw8, sw9, core, gauss, factor, inverse,
-python3 tests/tests_determinant.py  # vectors, exercises, plots, anim, app, blaetter_sw7_9
+QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg python3 tests/tests_core.py
+for t in tests/tests_*.py; do python3 "$t" > /dev/null || echo "FEHLER: $t"; done   # alle
 ```
+
+Grundlagen: core, gauss, factor, inverse, determinant, vectors; Wochen: abbildung
+(SW5), sw6, sw7, sw8, sw9, blaetter_sw7_9, eigen (SW10), diagonalisierung (SW11),
+svd (SW12); dazu exercises, plots, plots_3d, anim, particles, design und app.
