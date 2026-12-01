@@ -5,8 +5,8 @@ Räumliche Zeichnungen zu SW 7 bis 9: Körper vor und nach einer homogenen
 eine Gerade oder Ebene C(A) im R³ (SW8) und die Regressionsebene durch eine
 Punktwolke mit zwei Einflussgrössen (SW9).
 
-Gestaltung wie in plots.py (Tokens aus design.py): das Gegebene im Akzent,
-das Ergebnis in Tinte, Hilfslinien grau gestrichelt.
+Gestaltung wie in plots.py (Tokens aus design.py): das Gegebene in Charcoal
+bzw. Tinte, das Ergebnis (Bild, Projektion) in Orange, Hilfslinien Ash gestrichelt.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from ..rechnen.core import Matrix
 from ..rechnen.homogen_3d import abbilden_3d, drehung_3d, f_wuerfel
 from ..rechnen.multiple_regression import mehrfachregression
 from ..rechnen.regression import _spaltenmatrix, kleinste_quadrate
-from .plots import GREY, INK, RED, _finish, _style_3d, _swiss
+from .plots import GREY, INK, ORIGINAL, RED, _finish, _style_3d, _swiss
 
 #: Einheitswürfel als Linienzug durch alle zwölf Kanten (Spalten = Punkte).
 WUERFEL = Matrix([[0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0],
@@ -50,8 +50,8 @@ def _pfeil3(ax, start, ziel, farbe, name="", lw=2.0, ls="-"):
 @_swiss
 def plot_homogen_3d(M=None, P=None, titel: str = "", groesse: float = 5.5):
     """
-    Folien 25/26: ein Körper (Standard: Einheitswürfel) vor (Akzent) und nach
-    (Tinte) der homogenen 4×4-Matrix M, z. B. drehung_3d("z", 45) oder
+    Folien 25/26: ein Körper (Standard: Einheitswürfel) vor (Charcoal) und nach
+    (Orange) der homogenen 4×4-Matrix M, z. B. drehung_3d("z", 45) oder
     verschiebung_3d(1, 2, 3) @ drehung_3d("x", 90). P sind die Punkte 3×n.
     """
     import matplotlib.pyplot as plt
@@ -63,8 +63,8 @@ def plot_homogen_3d(M=None, P=None, titel: str = "", groesse: float = 5.5):
     Q = abbilden_3d(M, P)
     fig = plt.figure(figsize=(groesse, groesse))
     ax = fig.add_subplot(projection="3d")
-    _style_3d(ax, titel or "Vorher (Akzent) und nachher (Tinte)")
-    for B, farbe, lw, name in ((P, RED, 2.6, "Original"), (Q, INK, 1.6, "Bild")):
+    _style_3d(ax, titel or "Würfel vorher und nachher")
+    for B, farbe, lw, name in ((P, ORIGINAL, 1.6, "Original"), (Q, RED, 2.4, "Bild")):
         ax.plot(*_xyz(B), color=farbe, lw=lw, label=name)
     alle = list(zip(*_xyz(P))) + list(zip(*_xyz(Q))) + [(0, 0, 0)]
     _gleich(ax, alle)
@@ -95,9 +95,9 @@ def plot_f_wuerfel(groesse: float = 6.0, **kwargs):
 @_swiss
 def plot_projektion_raum(A, b, titel: str = "", groesse: float = 6.0):
     """
-    SW8 Folien 13 bis 17, Aufgaben 2a und 3a: b (Akzent) wird auf C(A)
+    SW8 Folien 13 bis 17, Aufgaben 2a und 3a: b (Charcoal) wird auf C(A)
     projiziert. A ist ein Vektor a (Gerade) oder eine 3×2-Matrix (Ebene durch
-    a₁, a₂, hell gefüllt). Gezeichnet: die Spalten, b, p = Ax̂ (Tinte) und
+    a₁, a₂, hell gefüllt). Gezeichnet: die Spalten, b, p = Ax̂ (Orange) und
     e = b − p (grau gestrichelt) mit dem rechten Winkel bei p.
     """
     import matplotlib.pyplot as plt
@@ -122,8 +122,8 @@ def plot_projektion_raum(A, b, titel: str = "", groesse: float = 6.0):
         ax.plot(*(np.outer(g, a[0]).T), color=GREY, lw=1, ls=":")
     for j, v in enumerate(a):
         _pfeil3(ax, (0, 0, 0), v, GREY, f"a{'₁₂'[j]}" if A.n == 2 else "a", lw=1.4)
-    _pfeil3(ax, (0, 0, 0), bb, RED, "b", lw=2.4)
-    _pfeil3(ax, (0, 0, 0), pp, INK, "p", lw=2.4)
+    _pfeil3(ax, (0, 0, 0), bb, ORIGINAL, "b", lw=2.4)
+    _pfeil3(ax, (0, 0, 0), pp, RED, "p", lw=2.4)
     ax.plot(*zip(pp, bb), color=GREY, lw=1.6, ls="--")
     ax.text(*((pp + bb) / 2), " e", color=GREY, fontsize=11)
     e = bb - pp
@@ -141,7 +141,7 @@ def plot_projektion_raum(A, b, titel: str = "", groesse: float = 6.0):
 def plot_regressionsebene(X, y, titel: str = "", groesse: float = 6.0):
     """
     SW9 (Folie 12, Aufgabe 3): bei zwei Einflussgrössen ist das Modell
-    ŷ = b̂₀ + b̂₁x₁ + b̂₂x₂ eine Ebene. Punkte (Akzent), Ebene (hell) und die
+    ŷ = b̂₀ + b̂₁x₁ + b̂₂x₂ eine Ebene. Punkte (Orange), Ebene (hell) und die
     Residuen eᵢ = yᵢ − ŷᵢ als senkrechte graue Striche.
     """
     import matplotlib.pyplot as plt
@@ -156,7 +156,9 @@ def plot_regressionsebene(X, y, titel: str = "", groesse: float = 6.0):
     b0, b1, b2 = (float(v) for v in r.b)
     fig = plt.figure(figsize=(groesse, groesse))
     ax = fig.add_subplot(projection="3d")
-    _style_3d(ax, titel or f"ŷ = {b0:.4g} + {b1:.4g}·x₁ + {b2:.4g}·x₂,  R² = {float(r.r2):.4f}")
+    vz = lambda c: f"{'−' if c < 0 else '+'} {abs(c):.4g}"   # noqa: E731
+    ebene = f"ŷ = {b0:.4g}".replace("-", "−") + f" {vz(b1)}·x₁ {vz(b2)}·x₂"
+    _style_3d(ax, titel or f"{ebene},  R² = {float(r.r2):.4f}")
     pad1, pad2 = 0.1 * np.ptp(x1) or 0.5, 0.1 * np.ptp(x2) or 0.5
     g1, g2 = np.meshgrid(np.linspace(x1.min() - pad1, x1.max() + pad1, 8),
                          np.linspace(x2.min() - pad2, x2.max() + pad2, 8))

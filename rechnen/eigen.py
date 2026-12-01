@@ -236,7 +236,11 @@ def _nullstellen(p) -> tuple[list[_EW], list[Step]]:
     elif len(p) > 3:
         import numpy as np
         for z in np.roots([float(c) for c in p]):
-            wurzeln.append(_EW(float(z.real) if abs(z.imag) < 1e-12 else complex(z)))
+            if abs(z.imag) < 1e-12:
+                wurzeln.append(_EW(float(z.real)))
+            else:
+                wurzeln.append(_EW(complex(z), f"{tex_number(float(z.real))} "
+                                              f"{'+' if z.imag > 0 else '-'} {tex_number(abs(float(z.imag)))}\\,i"))
         steps.append(Step("Nullstellen numerisch",
                           detail=f"{poly_tex(p)} = 0",
                           note="Keine rationale Nullstelle: die Eigenwerte sind numerisch "
