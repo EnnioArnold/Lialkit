@@ -24,6 +24,9 @@ Kurzübersicht
     drehung_um_zentrum(90, (2, 3))   # homogene Koordinaten (SW 7)
     regression([(0, 6), (1, 0), (2, 0)])   # Regressionsgerade (SW 8)
     mehrfachregression(X, y)    # mehrere Einflussgrössen, P, Q, R² (SW 9)
+    positiv_definit(A)          # Pivots, Determinanten, Eigenwerte, xᵀAx (SW 11)
+    diagonalisieren(A)          # A = VΛV⁻¹, sonst Jordan-Form (SW 11)
+    potenz(A, 100)              # Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀ (SW 11)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -82,6 +85,13 @@ from .rechnen.multiple_regression import (GEWICHTHEBER_X, GEWICHTHEBER_Y,
                                           residualmatrix, zentriermatrix)
 from .grafik.plots_projektion import (plot_mehrfachregression, plot_regression,
                                       plot_skalarprodukt)
+from .rechnen.diagonalisierung import (FIBONACCI_A, PAGERANK_A, AehnlichResult,
+                                       DiagonalisierungResult, MarkovResult,
+                                       PositivDefinitResult, PotenzResult, aehnlich,
+                                       diagonalisieren, markov, matrixprodukt_drei_arten,
+                                       positiv_definit, potenz, quadratische_form)
+from .grafik.plots_diagonalisierung import (plot_diagonalisierung, plot_potenzfolge,
+                                            plot_quadratische_form, plot_quadratische_form_3d)
 
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -96,6 +106,8 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("homogen_3d", "rechnen.homogen_3d"),
                       ("regression", "rechnen.regression"),
                       ("multiple_regression", "rechnen.multiple_regression"),
+                      ("diagonalisierung", "rechnen.diagonalisierung"),
+                      ("plots_diagonalisierung", "grafik.plots_diagonalisierung"),
                       ("plots_projektion", "grafik.plots_projektion"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
                       ("uebung", "aufgaben.uebung")):
@@ -149,6 +161,12 @@ __all__ = [
     # Multiple lineare Regression (SW 9)
     "mehrfachregression", "residualmatrix", "zentriermatrix", "MehrfachRegressionResult",
     "GEWICHTHEBER_X", "GEWICHTHEBER_Y",
+    # Diagonalisierung, Spektralsatz (SW 11)
+    "positiv_definit", "quadratische_form", "diagonalisieren", "aehnlich", "potenz", "markov",
+    "matrixprodukt_drei_arten", "PositivDefinitResult", "DiagonalisierungResult",
+    "AehnlichResult", "PotenzResult", "MarkovResult", "FIBONACCI_A", "PAGERANK_A",
+    "plot_quadratische_form", "plot_quadratische_form_3d", "plot_potenzfolge",
+    "plot_diagonalisierung",
     # Zeichnen
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
@@ -178,11 +196,14 @@ def info() -> str:
         "  pruefe_orthogonal, drehung_um_zentrum, drehung_3d, verschiebung_3d (SW 7)",
         "  regression, kleinste_quadrate, projektionsmatrix (SW 8: Regression, Projektion)",
         "  mehrfachregression, zentriermatrix, residualmatrix (SW 9: multiple Regression, R²)",
+        "  positiv_definit, quadratische_form, diagonalisieren, aehnlich, potenz, markov,",
+        "  matrixprodukt_drei_arten (SW 11: Diagonalisierung, Jordan-Form, Aᵏ, Markov)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
         "  plot_abbildung, plot_basiswechsel, plot_rotationsreihe",
         "  plot_skalarprodukt (SW 7), plot_regression (SW 8), plot_mehrfachregression (SW 9)",
+        "  plot_quadratische_form(_3d), plot_potenzfolge, plot_diagonalisierung (SW 11)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
