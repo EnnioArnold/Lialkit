@@ -1079,6 +1079,11 @@ for _key, _cls in _build().items():
 _BUILDERS = {"abbild": "_build_map_scenes",
              **{k: "_build_vector_scenes" for k in SCENE_NAMES if k.startswith("vec_")}}
 
+# SW 11: Szene »diag« (A = VΛV⁻¹) in eigener Datei, hier nur registriert.
+from .anim_diagonalisierung import _build_diag_scenes, job_from_diagonalisierung  # noqa: E402,F401
+SCENE_NAMES["diag"] = "DiagScene"
+_BUILDERS["diag"] = "_build_diag_scenes"
+
 _PROGRESS = re.compile(r"(\d+)\s*%")
 
 
@@ -1147,6 +1152,7 @@ def render(job: AnimationJob, *, progress: Callable[[int, str], None] | None = N
     # Die Vektorszenen haben keine Bilderfolge; dort ist die Zahl der
     # Teilanimationen ungefähr fest.
     expected = (9 if job.scene.startswith("vec_") else 4 if job.scene == "abbild"
+                else 8 if job.scene == "diag"
                 else max(1, len(job.frames) * 3))
     log: list[str] = []
     done = last = 0
