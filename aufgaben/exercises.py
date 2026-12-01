@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Die Übungsaufgaben aus den Semesterwochen 1 bis 9.
+Die Übungsaufgaben aus den Semesterwochen 1 bis 10.
 
 Die Aufgaben stehen hier als Daten, nicht als fertige Antworten. Du holst
 dir eine Aufgabe, rechnest selbst und vergleichst — das ist der Zweck.
@@ -307,6 +307,63 @@ _add(Exercise(
     "Die Folien stellen keine Frage; die Teilaufgaben sind aus dem Beispiel abgeleitet. "
     "Kontrolle (Folien 14, 15, 21): SQT = 3075.2, R² ≈ 0.9061. " + _FOLIE))
 
+# -- Semesterwoche 10: Eigenwerte und Eigenvektoren ----------------------------
+# Daten aus lial-sw-10-uebungen.pdf, Kontrollwerte aus lial-sw-10-loesungen.pdf.
+# Eigenvektoren wie in der Lösung auf die Länge 1 normiert; das Vorzeichen ist
+# frei (jedes Vielfache t ≠ 0 ist Eigenvektor), das Kit wählt den ersten
+# Eintrag ≠ 0 positiv.
+
+_add(Exercise(
+    "SW10.1", "SW10", "Eigenwerte und Eigenvektoren (1): Projektionsmatrix",
+    "Zeigen, dass P² = P und Pᵀ = P. Eigenwerte und Eigenvektoren von P bestimmen, "
+    "die Projektionen von a = (1, 3)ᵀ und b = (−3, 1)ᵀ berechnen und die Gerade nennen, "
+    "auf die projiziert wird.",
+    {"P": Matrix([["0.5", "0.5"], ["0.5", "0.5"]]), "a": Vector([1, 3]), "b": Vector([-3, 1])},
+    "sw10_projektion",
+    "Lösung 1: λ1 = 1, x1 = 1/√2·(1, 1)ᵀ; λ2 = 0, x2 = 1/√2·(1, −1)ᵀ (das Blatt nennt "
+    "λ1 = 0, λ2 = 1, die Lösung ordnet umgekehrt). Pa, Pb und die Gerade stehen nicht in "
+    "der Lösung; loese() rechnet sie."))
+
+_add(Exercise(
+    "SW10.2", "SW10", "Eigenwerte und Eigenvektoren (2): Reflexionsmatrix",
+    "Eigenwerte und Eigenvektoren von R bestimmen und daraus die Gerade (durch den "
+    "Ursprung) ablesen, an der reflektiert wird.",
+    {"R": Matrix([[0, 1], [1, 0]])}, "sw10_reflexion",
+    "Lösung 2: λ1 = 1, x1 = 1/√2·(1, 1)ᵀ; λ2 = −1, x2 = 1/√2·(1, −1)ᵀ. Die Gerade "
+    "(Eigenvektor zu λ = 1) nennt die Lösung nicht ausdrücklich."))
+
+_add(Exercise(
+    "SW10.3", "SW10", "Eigenwerte und Eigenvektoren (3): A und A + I",
+    "Eigenwerte und Eigenvektoren von A und A + I bestimmen; zeigen, dass A + I dieselben "
+    "Eigenvektoren hat und die Eigenwerte um 1 grösser sind.",
+    {"A": Matrix([[1, 4], [2, 3]]), "c": 1}, "sw10_verschoben",
+    "Lösung 3: (A + I)x1 = (λ1 + 1)x1; λ1 = 5, x1 = 1/√2·(1, 1)ᵀ; λ2 = −1, "
+    "x2 = 1/√5·(2, −1)ᵀ."))
+
+_add(Exercise(
+    "SW10.4", "SW10", "Eigenwerte und Eigenvektoren (4): A und A²",
+    "Eigenwerte und Eigenvektoren von A und A² bestimmen; zeigen, dass A² dieselben "
+    "Eigenvektoren und die Eigenwerte λ1², λ2² hat, und warum λ1² + λ2² = 13.",
+    {"A": Matrix([[-1, 3], [2, 0]]), "k": 2}, "sw10_potenz",
+    "Lösung 4: λ1 = 2, x1 = 1/√2·(1, 1)ᵀ; λ2 = −3, x2 = 1/√13·(−3, 2)ᵀ (das Kit zeigt "
+    "das Vielfache 1/√13·(3, −2)ᵀ); A² = (7 −3; −2 6) mit 4 und 9, spur(A²) = 13."))
+
+_add(Exercise(
+    "SW10.5", "SW10", "Eigenschaften von Projektion und Reflexion",
+    "Projektion P auf die Gerade x2 = x1 und Reflexion R an dieser Geraden: zeigen, dass "
+    "R = 2P − I; Projektion und Reflexion von (1, 3)ᵀ berechnen und skizzieren.",
+    {"richtung": Vector([1, 1]), "x": Vector([1, 3])}, "sw10_projektion_reflexion",
+    "Lösung 5: x = x∥ + x⊥, Px∥ = x∥ (Eigenwert 1), Px⊥ = 0 (Eigenwert 0), "
+    "Rx = x∥ − x⊥ = (2P − I)x. Die Zahlenwerte stehen nicht in der Lösung; loese() rechnet sie."))
+
+_add(Exercise(
+    "SW10.6", "SW10", "Spektralzerlegung",
+    "A in der Form λ1 x1 x1ᵀ + λ2 x2 x2ᵀ schreiben, mit |x1| = |x2| = 1.",
+    {"A": Matrix([[3, 1], [1, 3]])}, "sw10_spektral",
+    "Lösung 6 (aufsteigend geordnet): λ1 = 2, x1 = 1/√2·(1, −1)ᵀ; λ2 = 4, x2 = 1/√2·(1, 1)ᵀ; "
+    "A = 2·(1/2 −1/2; −1/2 1/2) + 4·(1/2 1/2; 1/2 1/2). Die Lösung schreibt beim zweiten "
+    "Eigenwert versehentlich »λ1 = 3«, gemeint ist λ2 = 4."))
+
 
 # ==========================================================================
 # Zugriff
@@ -426,6 +483,9 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
         from ..rechnen.regression import projektionsmatrix
         return projektionsmatrix(data["A"], decimal=decimal)
 
+    if ex.method.startswith("sw10_"):
+        return _sw10(ex, decimal)
+
     if ex.method == "program":
         raise ValueError(
             "Diese Aufgabe sollst du selbst programmieren. Das Gerüst mit "
@@ -509,3 +569,78 @@ def _det_property(ex: Exercise, decimal: bool):
     ]
     out.highlights = [(r"\det(A^{-1})", inv_det)]
     return out
+
+
+def _sw10(ex: Exercise, decimal: bool):
+    """SW 10: Eigenwerte mit den Zusätzen der jeweiligen Aufgabe."""
+    from ..rechnen.core import Matrix as M
+    from ..rechnen.eigen import eigenwerte, spektralzerlegung
+    from ..rechnen.render import Step
+
+    d = ex.data
+    if ex.method == "sw10_spektral":
+        return spektralzerlegung(d["A"], absteigend=False, decimal=decimal)
+    if ex.method == "sw10_projektion_reflexion":
+        r = d["richtung"]
+        q = r.dot(r)
+        P = M([[a * b / q for b in r] for a in r])
+        e = eigenwerte(P, decimal=decimal)
+        R = P.scaled(2) - M.identity(2)
+        x = d["x"]
+        Px, Rx = (P @ x.as_matrix()).column(0), (R @ x.as_matrix()).column(0)
+        e.title = ex.title
+        e.steps = [Step("Projektionsmatrix auf die Gerade", detail=r"P = \frac{a a^T}{a^T a}",
+                        items=[("P", P)])] + e.steps + [
+            Step("Zerlegung x = x∥ + x⊥", detail=r"P x_\parallel = 1\cdot x_\parallel, \quad "
+                 r"P x_\perp = 0 \cdot x_\perp",
+                 note="x∥ liegt auf dem Eigenvektor zu λ = 1, x⊥ auf dem zu λ = 0 (Lösung 5)."),
+            Step("Reflexion", detail=r"R x = x_\parallel - x_\perp = 2Px - x = (2P - I)\,x",
+                 items=[("R", R)]),
+            Step("Projektion und Reflexion von x", items=[("x", x), ("Px", Px), ("Rx", Rx)])]
+        e.highlights = [("R", R), ("Px", Px), ("Rx", Rx)]
+        return e
+
+    A = next(v for k, v in d.items() if k in ("P", "R", "A"))
+    e = eigenwerte(A, decimal=decimal)
+    e.title = ex.title
+    name = next(k for k in d if k in ("P", "R", "A"))
+    if ex.method == "sw10_projektion":
+        e.steps.insert(0, Step("Projektionsmatrix?", detail=r"P^2 = P, \quad P^T = P",
+                               items=[("P^2", A @ A)],
+                               note="Stimmt: P ist symmetrisch und idempotent."
+                               if A @ A == A and A.T == A else "ACHTUNG: keine Projektionsmatrix."))
+        for k in ("a", "b"):
+            v = (A @ d[k].as_matrix()).column(0)
+            e.steps.append(Step(f"Projektion von {k}", items=[(k, d[k]), (f"P{k}", v)]))
+            e.highlights.append((f"P{k}", v))
+        x = e.richtungen[e.eigenwerte.index(1)]
+        e.steps.append(Step("Gerade", detail=rf"t \cdot ({x[0]}, {x[1]})^T, \; t \in \mathbb{{R}}",
+                            note="P projiziert auf die Gerade durch den Eigenvektor zu λ = 1 "
+                                 "(hier x2 = x1); Vektoren senkrecht dazu (λ = 0) gehen auf 0."))
+    elif ex.method == "sw10_reflexion":
+        x = e.richtungen[e.eigenwerte.index(1)]
+        e.steps.append(Step("Spiegelgerade", detail=rf"t \cdot ({x[0]}, {x[1]})^T, \; t \in \mathbb{{R}}",
+                            note="Der Eigenvektor zu λ = 1 bleibt fest: an dieser Geraden (x2 = x1) "
+                                 "wird gespiegelt. Der zu λ = −1 steht senkrecht und kehrt sich um."))
+    else:
+        if ex.method == "sw10_verschoben":
+            B, wie, f = A + M.identity(A.n).scaled(d["c"]), f"{name} + I", lambda w: w + d["c"]
+            regel = f"λi + {d['c']}"
+        else:
+            B, wie, f = A.power(d["k"]), f"{name}^{d['k']}", lambda w: w ** d["k"]
+            regel = f"λi^{d['k']}"
+        eb = eigenwerte(B)
+        gleich = all(any(u == v for v in eb.richtungen) for u in e.richtungen)
+        erwartet = [f(w) for w in e.eigenwerte]
+        e.steps += [Step(f"Eigenwerte von {wie}", items=[(wie, B)],
+                         detail=", \\quad ".join(f"\\lambda = {w}" for w in eb.eigenwerte),
+                         note=("Dieselben Eigenvektoren wie A" if gleich else "ACHTUNG: andere Eigenvektoren")
+                         + "; die Eigenwerte sind " + ", ".join(str(w) for w in erwartet)
+                         + f" = {regel} für λi = " + ", ".join(str(w) for w in e.eigenwerte) + ".")]
+        if ex.method == "sw10_potenz":
+            e.steps.append(Step("Warum λ1² + λ2² = spur(A²)",
+                                detail=f"\\lambda_1^2 + \\lambda_2^2 = {sum(erwartet)} = "
+                                       f"\\operatorname{{spur}}({wie}) = {B.trace()}",
+                                note="Die Summe der Eigenwerte ist die Spur (Folie 16)."))
+        e.highlights += [(f"\\lambda_{{{i + 1}}}({wie})", w) for i, w in enumerate(erwartet)]
+    return e
