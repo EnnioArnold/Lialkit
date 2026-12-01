@@ -341,20 +341,22 @@ pip install -r requirements.txt  # einmalig
 python3 app/lialkit_qt.py
 ```
 
-Der Ordnername ist egal. Das Fenster ist hell oder dunkel (Design siehe unten). Fünf Ansichten:
+Der Ordnername ist egal. Das Fenster ist hell oder dunkel (Design siehe unten). Es startet
+mit einer Übersicht (Hero-Band und Kacheln SW1–SW12); die Leiste links ist nach Wochen gruppiert:
 
-- **Gauss** — Elimination von Hand oder Schritt für Schritt, mit Animation
-  und Prüfung über Wolfram|Alpha
-- **Verfahren** — LR-Zerlegung, Inverse, Determinante und Rang
-- **Vektoren** — Skalar-, Vektor- und Spatprodukt, Winkel, Projektion; Länge,
-  Normieren und das Skalarprodukt mit Projektion (SW7)
-- **Abbildungen** — Skalierung, Drehung, Spiegelung, Scherung, Zusammensetzung;
-  aus der Bildfigur die Matrix ablesen; Transponierte (SW6); eigene Punkte statt
-  Quadrat oder F; Orthogonal prüfen und Abbildung um ein Zentrum (SW7)
-- **Regression** (SW8, SW9) — Regressionsgerade durch eigene Datenpunkte mit
-  Vorhersage, Projektionsmatrix; die Zeichnung zeigt bei drei Punkten auch den
-  Spaltenraum. Die Rechnung »Multiple Regression« nimmt Beobachtungen
-  (x₁, …, xₙ, y) und zeigt b̂, P, Q, SQT, SQR und R²
+- **SW 1–3 · Gauss & LR** — Gauss-Elimination von Hand oder Schritt für Schritt
+  (mit Gauss / Gauss-Jordan, Animation, Wolfram|Alpha), drei Ebenen im Raum, LR-Zerlegung
+- **SW 4 · Inverse & Determinante** — Inverse, Determinante (Fläche/Volumen, Animation bei 3×3), Rang
+- **Vektoren** — Skalar-, Vektor-, Spatprodukt, Winkel, Projektion; im Raum:
+  Linearkombination mit eigenen Vektoren, Gerade schneidet Ebene, dyadisches Produkt
+- **Abbildungen** — Abbilden, Zusammensetzen, Ablesen, Transponierte, um ein Zentrum;
+  im Raum: 3×3-Abbildungen, orthogonal (Spalten/Zeilen), Drehung um Achse, F auf dem Würfel
+- **Regression & Projektion** — Regressionsgerade, Projektionsmatrix, multiple Regression;
+  Projektion im Raum, Vektoren mit Projektion 0, Normalmatrix, Regressionsebene, P/Q/M
+- **Eigenwerte** (SW10), **Diagonalisierung** (SW11), **SVD** (SW12), **Aufgaben** aller Blätter
+
+Partikel (Funken bei Ergebnissen, Staub beim Seitenwechsel) lassen sich unter
+»Einstellungen« abschalten und ruhen bei »Bewegung reduzieren«.
 
 Alle Seiten zeigen ihr Ergebnis als Karte mit drei Ansichten:
 **Rechenweg**, **Zeichnung** und **Animation**.
@@ -385,8 +387,7 @@ einer Null an der Pivotstelle. Beide L und R sind richtig, nur verschieden.
 Die App rechnet darum `L · R = P · A` selbst exakt nach und schreibt das in
 den Bericht.
 
-Der Regler Gauss / Gauss-Jordan oben rechts gilt nur für die Gauss-Seite und
-ist auf den anderen beiden ausgegraut.
+Der Regler Gauss / Gauss-Jordan steht im Kopf der Gauss-Seite.
 
 ## Eigenwerte, Eigenvektoren und Spektralzerlegung (SW10)
 
