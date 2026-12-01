@@ -256,17 +256,17 @@ def plot_projektion_reflexion(*vektoren, richtung=(1, 1), namen=None, reflexion:
         x = np.array([float(c) for c in Vector(v)])
         p, q = P @ x, R @ x
         ax.plot([x[0], p[0]], [x[1], p[1]], color=GREY, lw=1.1, ls="--", zorder=2)
-        _pfeil(ax, tuple(x), RED, name)
-        _pfeil(ax, tuple(p), INK, f"P{name}")
+        _pfeil(ax, tuple(x), D.PLOT_ORIGINAL, name)
+        _pfeil(ax, tuple(p), RED, f"P{name}")
         xs += [x[0], p[0]]
         ys += [x[1], p[1]]
         if reflexion:
             ax.plot([p[0], q[0]], [p[1], q[1]], color=GREY, lw=1.1, ls="--", zorder=2)
             ax.annotate("", xy=tuple(q), xytext=(0, 0),
-                        arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.4, ls="--",
+                        arrowprops=dict(arrowstyle="-|>", color=RED, lw=1.4, ls="--",
                                         shrinkA=0, shrinkB=0, mutation_scale=11))
             ax.annotate(f"R{name}", xy=tuple(q), xytext=(5, -12), textcoords="offset points",
-                        color=INK, fontsize=11, fontweight="bold")
+                        color=RED, fontsize=11, fontweight="bold")
             xs.append(q[0])
             ys.append(q[1])
     weite = max(map(abs, xs + ys + [1])) * 1.3

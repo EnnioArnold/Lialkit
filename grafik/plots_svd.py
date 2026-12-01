@@ -14,7 +14,10 @@ Ergebnis (σᵢuᵢ, Ellipse), grau gestrichelt für Hilfslinien.
 from __future__ import annotations
 
 from ..rechnen.svd import rang_k_approximation, singulaerwertzerlegung, testbild
+from .. import design as D
 from .plots import COLORS, GREY, INK, RED, _finish, _style_2d, _style_3d, _swiss
+
+PFEILE = (INK, D.CHARCOAL, D.BODY)   # Richtungen in Grautönen, Orange bleibt dem Bild
 from .plots_abbildung import _pfeil
 
 
@@ -48,17 +51,17 @@ def plot_svd_abbildung(A, titel: str = "", groesse: float = 3.6):
     for k, (ax, (kopf, M, pfeile, namen)) in enumerate(zip(axs, stufen)):
         _style_2d(ax, kopf)
         bild = M @ kreis
-        farbe = RED if k == 0 else INK
+        farbe = D.PLOT_ORIGINAL if k == 0 else RED
         ax.fill(*bild, color=farbe, alpha=0.08, lw=0)
         ax.plot(*bild, color=farbe, lw=1.8)
         for j in range(2):
             if np.linalg.norm(pfeile[:, j]) > 1e-9:
-                _pfeil(ax, tuple(pfeile[:, j]), COLORS[2 + j], namen[j])
+                _pfeil(ax, tuple(pfeile[:, j]), PFEILE[j], namen[j])
         ax.set_xlim(-weite, weite)
         ax.set_ylim(-weite, weite)
     fig.suptitle(titel or "Jede lineare Abbildung: Drehung – Streckung – Drehung (Folie 11)",
                  x=0.01, ha="left", fontsize=12)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
     return _finish(fig)
 
 
@@ -82,17 +85,17 @@ def plot_svd_kugel(A, titel: str = "", groesse: float = 4.8):
     weite = max(1.0, max(s)) * 1.15
     fig = plt.figure(figsize=(groesse * 2, groesse))
     for k, (flaeche, achsen, namen, farbe, kopf) in enumerate((
-            (kugel, V, ["v₁", "v₂", "v₃"], RED, "Einheitskugel, vᵢ"),
-            (ell, U * s, ["σ₁u₁", "σ₂u₂", "σ₃u₃"], INK, "Ellipsoid A·Kugel, σᵢuᵢ = Avᵢ"))):
+            (kugel, V, ["v₁", "v₂", "v₃"], D.PLOT_ORIGINAL, "Einheitskugel, vᵢ"),
+            (ell, U * s, ["σ₁u₁", "σ₂u₂", "σ₃u₃"], RED, "Ellipsoid A·Kugel, σᵢuᵢ = Avᵢ"))):
         ax = fig.add_subplot(1, 2, k + 1, projection="3d")
         _style_3d(ax, kopf)
         ax.plot_wireframe(*flaeche, color=farbe, alpha=0.18, lw=0.5, rstride=2, cstride=2)
         lim0 = 1.15 if k == 0 else weite
         for j in range(3):
             v = achsen[:, j]
-            ax.plot([0, v[0]], [0, v[1]], [0, v[2]], color=COLORS[2 + j], lw=2.2)
+            ax.plot([0, v[0]], [0, v[1]], [0, v[2]], color=PFEILE[j], lw=2.2)
             lage = v / max(np.linalg.norm(v), 1e-9) * max(np.linalg.norm(v) * 1.08, 0.35 * lim0)  # kurze Achsen: Name nicht im Zentrum
-            ax.text(*lage, namen[j], color=COLORS[2 + j], fontsize=11, fontweight="bold")
+            ax.text(*lage, namen[j], color=PFEILE[j], fontsize=11, fontweight="bold")
         lim = 1.15 if k == 0 else weite
         ax.set_xlim(-lim, lim)
         ax.set_ylim(-lim, lim)

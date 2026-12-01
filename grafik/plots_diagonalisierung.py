@@ -16,10 +16,17 @@ from __future__ import annotations
 
 from ..rechnen.core import Matrix, Vector
 from ..rechnen.diagonalisierung import diagonalisieren, positiv_definit
+from .. import design as D
 from .plots import COLORS, GREY, INK, RED, _finish, _style_2d, _style_3d, _swiss
+from matplotlib.colors import LinearSegmentedColormap
+
+# Replicate: Creme → Orange (Schüssel), Charcoal → Creme → Orange (Sattel)
+_KARTE_PD = LinearSegmentedColormap.from_list("lk_pd", [D.SURFACE_BONE, D.HERO_PINK, D.PRIMARY])
+_KARTE_INDEF = LinearSegmentedColormap.from_list("lk_indef", [D.CHARCOAL, D.SURFACE_BONE, D.PRIMARY])
 from .plots_abbildung import _pfeil
 
 BLAU = COLORS[2]
+_TIEF = "₀₁₂₃₄₅₆₇₈₉"
 
 
 def _np(A):
@@ -93,7 +100,7 @@ def plot_quadratische_form_3d(*matrizen, titel: str = "", groesse: float = 4.8):
             g = np.linspace(-1.5, 1.5, 41)
             xx, yy = np.meshgrid(g, g)
             z = M[0, 0] * xx ** 2 + 2 * M[0, 1] * xx * yy + M[1, 1] * yy ** 2
-            ax.plot_surface(xx, yy, z, cmap="Purples" if r.ist_positiv_definit else "coolwarm",
+            ax.plot_surface(xx, yy, z, cmap=_KARTE_PD if r.ist_positiv_definit else _KARTE_INDEF,
                             alpha=0.75, linewidth=0, antialiased=True)
             ax.contour(xx, yy, z, levels=[1], colors=[INK], offset=z.min(), linewidths=1.5)
             ax.scatter([0], [0], [0], color=INK, s=20)
@@ -152,12 +159,12 @@ def plot_potenzfolge(A=((1, 2), (1, 0)), x0=(1, 0), k: int = 5, titel: str = "",
         d = d / np.linalg.norm(d)
         lam = r.eigenwerte[min(i, len(r.eigenwerte) - 1)]
         ax.plot([-w * d[0], w * d[0]], [-w * d[1], w * d[1]], color=RED if i == 0 else BLAU,
-                lw=1.3, ls="--", label=f"x{i + 1}, λ{i + 1} = {float(lam):.4g}", zorder=1)
+                lw=1.3, ls="--", label=f"x{_TIEF[i + 1]}, λ{_TIEF[i + 1]} = {float(lam):.4g}", zorder=1)
     ax.plot(P[:, 0], P[:, 1], color=GREY, lw=1, zorder=2)
     ax.plot(P[:, 0], P[:, 1], "o", color=INK, ms=6, zorder=3)
     for i, p in enumerate(P):
         ax.annotate(f"u{i}".translate(str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")), p,
-                    xytext=(6, -12), textcoords="offset points", fontsize=10, color=INK)
+                    xytext=(6, -12) if i % 2 else (-16, 6), textcoords="offset points", fontsize=10, color=INK)  # abwechselnd, sonst überlappen u₀/u₁
     ax.set_xlim(-w, w)
     ax.set_ylim(-w, w)
     ax.legend(loc="upper left", fontsize=9)
