@@ -259,13 +259,14 @@ for _k in [k for k in EXERCISES if k.startswith("SW5.")]:
                   dict(_e.data), _e.method,
                   (_e.note + " " if _e.note else "") + f"Dieselbe Aufgabe wie {_k}."))
 
-# -- Semesterwoche 7 und 8: Beispiele und Übung aus den Folien -----------------
-# Für SW7/SW8 gibt es weder ein Übungsblatt noch eine Musterlösung, nur die
-# Folien. Aufgenommen sind darum nur die dort gestellten Fragen (Folie 23
-# der SW7, Folien 14, 18, 19 der SW8). Die Lösung rechnet das Kit; eine
-# Musterlösung der Dozierenden liegt nicht vor.
+# -- Semesterwoche 7 und 8: Fragen aus den Folien ------------------------------
+# Die Folien stellen eigene Fragen (Folie 23 der SW7, Folien 14, 18, 19 der
+# SW8). Die Übungsblätter mit Musterlösung stehen weiter unten (SW7.1a …,
+# SW8.1a …, SW9.1a …); diese Folienfragen deckt die Musterlösung nicht ab,
+# die Zahlen der Folien und der Nachmittags-Notizen dienen als Kontrolle.
 
-_FOLIE = "Aufgabe aus den Folien; keine Musterlösung vorhanden, loese() rechnet sie."
+_FOLIE = ("Frage aus den Folien (nicht auf dem Übungsblatt); die Musterlösung deckt sie "
+          "nicht ab, loese() rechnet sie.")
 
 _add(Exercise(
     "SW7.F23", "SW7", "Drehung um ein beliebiges Zentrum",
@@ -282,17 +283,22 @@ _add(Exercise(
     "mit der Formel p = aaᵀb / aᵀa berechnen.",
     {"b": Vector([1, 2, 3]),
      "a": [Vector([1, 0, 0]), Vector([0, 1, 0]), Vector([0, 0, 1])]},
-    "projektion_einheitsvektoren", _FOLIE))
+    "projektion_einheitsvektoren",
+    "Kontrolle (Notizen SW9): (1, 0, 0), (0, 2, 0), (0, 0, 3); mit b = (3, 4, 4) ist es "
+    "Aufgabe SW8.2b. " + _FOLIE))
 
 _add(Exercise(
     "SW8.F18", "SW8", "Beste Lösung x̂ zu den Punkten (0,6), (1,0), (2,0)",
     "Wie lautet die Lösung x̂ = (AᵀA)⁻¹Aᵀb des Regressionsproblems?",
-    {"t": [0, 1, 2], "b": [6, 0, 0]}, "regression", _FOLIE))
+    {"t": [0, 1, 2], "b": [6, 0, 0]}, "regression",
+    "Kontrolle (Notizen SW8/SW9): C = 5, D = −3, b = 5 − 3t. " + _FOLIE))
 
 _add(Exercise(
     "SW8.F19", "SW8", "Projektionsmatrix zur Datenmatrix",
     "Wie lautet die Projektionsmatrix P = A(AᵀA)⁻¹Aᵀ für A = (1 0; 1 1; 1 2)?",
-    {"A": _m([[1, 0], [1, 1], [1, 2]])}, "projektionsmatrix", _FOLIE))
+    {"A": _m([[1, 0], [1, 1], [1, 2]])}, "projektionsmatrix",
+    "Kontrolle (Notizen SW9): P = ⅙(5 2 −1; 2 2 2; −1 2 5); dieselbe Matrix steht in "
+    "der Musterlösung zu SW8 Aufgabe 4e. " + _FOLIE))
 
 # SW9: nur Folien, keine Aufgabenstellung und keine Musterlösung. Das einzige
 # durchgerechnete Beispiel (Gewichtheber, Folien 5 bis 21) wird als Aufgabe
@@ -305,7 +311,247 @@ _add(Exercise(
      "y": Vector([93, 106, 146, 140, 158])},
     "mehrfachregression",
     "Die Folien stellen keine Frage; die Teilaufgaben sind aus dem Beispiel abgeleitet. "
-    "Kontrolle (Folien 14, 15, 21): SQT = 3075.2, R² ≈ 0.9061. " + _FOLIE))
+    "Kontrolle (Folien 14, 15, 21): SQT = 3075.2, R² ≈ 0.9061. Das Übungsblatt nimmt "
+    "dieselbe Datenmatrix X in SW9.1a und SW9.2. " + _FOLIE))
+
+
+# -- Übungsblätter SW7, SW8, SW9 (mit Musterlösung) --------------------------
+# Aus lial-sw-07/08/09-uebungen.pdf; die erwarteten Ergebnisse im Hinweis
+# stammen aus den zugehörigen -loesungen.pdf. Wo die Musterlösung nur auf ein
+# Notebook verweist oder sich widerspricht, steht das im Hinweis.
+
+import math as _math
+from fractions import Fraction as _Fr
+
+from ..rechnen.abbildung import spiegelung_y as _spiegelung_y
+from ..rechnen.homogen_3d import BUCHSTABE_F_SW7
+
+
+def _wurzel2(faktor, rows) -> Matrix:
+    """Matrix faktor·rows, in rows steht 'w' für √2 und '-w' für −√2 (auf 12 Stellen genau)."""
+    w = _math.sqrt(2)
+    zahl = {"w": w, "-w": -w}
+    return Matrix([[_Fr(float(faktor) * zahl.get(v, v)).limit_denominator(10 ** 12)
+                    for v in r] for r in rows])
+
+
+_L7 = "Musterlösung (lial-sw-07-loesungen.pdf): "
+_A7_3 = [[1, "w", -1], ["-w", 0, "-w"], [-1, "w", 1]]
+
+_add(Exercise(
+    "SW7.1a", "SW7", "Translation linear?",
+    "Ist die Translation f(x) = x + (0, 2)ᵀ linear? Begründen.",
+    {"t": Vector([0, 2])}, "translation_linear",
+    _L7 + "Nein: f(0) = (0, 2)ᵀ. Wäre f linear, müsste f(0) = 0 sein."))
+
+_add(Exercise(
+    "SW7.1b", "SW7", "Translation als Matrix?",
+    "Könnte die Translation g(x) = x + (−8, −8)ᵀ durch eine Matrix beschrieben werden?",
+    {"t": Vector([-8, -8])}, "translation_linear",
+    _L7 + "Nein: g bildet den Nullvektor nicht auf sich selbst ab, ist also nicht "
+    "linear und keine Matrix (in homogenen Koordinaten aber schon)."))
+
+_add(Exercise(
+    "SW7.2a", "SW7", "Orthogonale Abbildung?",
+    "Ist h(x) = Ax mit A = 1/√2·(1 1; 1 1) eine orthogonale Abbildung?",
+    {"A": _wurzel2(1 / _math.sqrt(2), [[1, 1], [1, 1]])}, "orthogonal",
+    _L7 + "Nein: die Spalten haben zwar die Länge 1, stehen aber nicht senkrecht aufeinander."))
+
+_add(Exercise(
+    "SW7.2b", "SW7", "Länge nicht erhalten",
+    "Zeigen, dass h aus 2a die Länge im Allgemeinen nicht erhält: ∃v: |v| ≠ |h(v)|.",
+    {"A": _wurzel2(1 / _math.sqrt(2), [[1, 1], [1, 1]]), "v": Vector([1, 1])},
+    "laengentreu",
+    _L7 + "v = (1, 1)ᵀ; beide Längen verschieden, also nicht orthogonal. ACHTUNG: die "
+    "Musterlösung nennt als Bild (1/√2, 1/√2)ᵀ, nachgerechnet ist h(v) = (√2, √2)ᵀ "
+    "(Länge 2 statt √2). Die Aussage stimmt trotzdem."))
+
+for _k, (_f, _rows, _ja) in {"a": ("1/2", _A7_3, True),
+                             "b": ("1/4", [[1, "w", 1], ["-w", 0, "-w"], [-1, "w", 1]], False),
+                             "c": ("1/2", [[1, "w", 1], ["-w", 0, "-w"], [-1, "w", 1]], False)}.items():
+    _name = {"a": "A", "b": "B", "c": "C"}[_k]
+    _add(Exercise(
+        f"SW7.3{_k}", "SW7", f"Orthogonale Matrix? ({_name})",
+        f"Ist {_name} = {_f}·(1 √2 ±1; −√2 0 −√2; −1 √2 1) orthogonal?",
+        {_name: _wurzel2(_Fr(_f), _rows)}, "orthogonal",
+        _L7 + f"{_name} ist {'' if _ja else 'nicht '}orthogonal."))
+
+_add(Exercise(
+    "SW7.4a", "SW7", "Zeilen normiert",
+    "Zeigen, dass die Zeilen der Matrix A aus Aufgabe 3 normiert sind.",
+    {"A": _wurzel2(_Fr(1, 2), _A7_3)}, "orthogonal_zeilen", _L7 + "Nachrechnen."))
+
+_add(Exercise(
+    "SW7.4b", "SW7", "Zeilen paarweise orthogonal",
+    "Zeigen, dass jede Zeile von A aus Aufgabe 3 zu jeder anderen Zeile orthogonal ist.",
+    {"A": _wurzel2(_Fr(1, 2), _A7_3)}, "orthogonal_zeilen", _L7 + "Nachrechnen."))
+
+_add(Exercise(
+    "SW7.4c", "SW7", "Inverse einer orthogonalen Matrix",
+    "Hat B = 1/√2·(1 −1; 1 1) eine Inverse? Falls ja, bestimmen.",
+    {"B": _wurzel2(1 / _math.sqrt(2), [[1, -1], [1, 1]])}, "orthogonal",
+    _L7 + "Ja: B⁻¹ = 1/√2·(1 1; −1 1) = Bᵀ."))
+
+_add(Exercise(
+    "SW7.4d", "SW7", "Determinante −1 heisst orthogonal?",
+    "Ist jede Matrix, deren Determinante den Wert −1 hat, orthogonal?",
+    {"M": _m([[1, 1], [0, 1]])}, "orthogonal",
+    _L7 + "Nein, Gegenbeispiel M = (1 1; 0 1): Determinante 1, die Spalten sind nicht "
+    "orthogonal. (Die Musterlösung nimmt ein Gegenbeispiel mit det = 1, gefragt ist −1.)"))
+
+_add(Exercise(
+    "SW7.5a", "SW7", "Drehung um 45° homogen",
+    "Eine homogene Matrix angeben, die eine Drehung um 45° beschreibt.",
+    {"phi": 45}, "homogen_drehung",
+    "Die Musterlösung wiederholt hier nur die Frage; keine Musterlösung vorhanden, "
+    "loese() rechnet sie."))
+
+for _k, _t in (("b", "Die Abbildung f (Spiegelung des Smileys an der Achse x = 1) als "
+                     "Komposition von Translationen und linearen Abbildungen darstellen."),
+               ("c", "Die Abbildung f aus 5b als Matrix in homogenen Koordinaten angeben.")):
+    _add(Exercise(
+        f"SW7.5{_k}", "SW7", f"Spiegelung an x = 1 ({_k})", _t,
+        {"A": _spiegelung_y(), "c": (1, 0)}, "spiegelung_zentrum",
+        _L7 + "1. Spiegelachse in die y-Achse schieben, 2. an der y-Achse spiegeln "
+        "A = (−1 0; 0 1), 3. zurückschieben; f = (1 0 1; 0 1 0; 0 0 1)(−1 0 0; 0 1 0; 0 0 1)"
+        "(1 0 −1; 0 1 0; 0 0 1) = (−1 0 2; 0 1 0; 0 0 1). Die Vorzeichen der Translationen "
+        "im Text von 5b (x − (−1, 0) und x − (1, 0)) passen nicht zu dieser Matrix; die "
+        "Matrix stimmt. Das Smiley steht nur als Foto auf dem Blatt, darum keine Punkte."))
+
+for _k, _v, _w in (("6", "a", "Rot(φ)·(F + T): das F dreht sich mit"),
+                   ("7", "b", "F + Rot(φ)·T: das F behält seine Ausrichtung")):
+    _add(Exercise(
+        f"SW7.{_k}", "SW7", f"Homogene Koordinaten ({int(_k) - 4}): Drehreihe",
+        f"Die Zeichnung des Blatts erzeugen: F für φ = 0°, 30°, …, 330°, {_w}.",
+        {"F": BUCHSTABE_F_SW7, "T": Vector([15, 0]), "phi": list(PHI_REIHE)},
+        f"rotationsreihe_{_v}",
+        _L7 + "»Siehe Notebook« (liegt nicht vor). F und T sind aus der Zeichnung "
+        f"abgelesen. Zeichnen: plot_rotationsreihe('{_v}', BUCHSTABE_F_SW7)."))
+
+_add(Exercise(
+    "SW7.8", "SW7", "Homogene Koordinaten (4): F auf dem Würfel",
+    "Die räumliche Zeichnung des Blatts erzeugen: das F auf den sechs Seiten eines Würfels.",
+    {"F": BUCHSTABE_F_AUFGABE, "kante": 6}, "f_wuerfel",
+    _L7 + "»Siehe Notebook« (liegt nicht vor); die Lage ist aus der Zeichnung nachgebaut. "
+    "Zeichnen: plot_f_wuerfel()."))
+
+_add(Exercise(
+    "SW7.9", "SW7", "Drehung um beliebige Achsen (optional)",
+    "Funktion für die homogene 4×4-Matrix einer Drehung um eine Ursprungsgerade, dann "
+    "um eine beliebige Gerade im Raum; testen.",
+    {"r": Vector([1, 1, 1]), "phi": 120, "punkt": Vector([0, 0, 0])}, "drehachse",
+    _L7 + "»Siehe Notebook« (liegt nicht vor). Test: um (1, 1, 1) mit 120° werden die "
+    "Achsen zyklisch vertauscht; um e₁, e₂, e₃ kommt drehung_3d heraus."))
+
+_L8 = "Musterlösung (lial-sw-08-loesungen.pdf): "
+for _k, _t, _l in (("a", "Zeigen, dass das Skalarprodukt von a und b nichts anderes als aᵀb ist.",
+                    "aᵀb = 1·2 + 2·1 + 3·3 = 13."),
+                   ("b", "Zeigen, dass abᵀ eine Matrix ist, und sie berechnen.",
+                    "abᵀ = (2 1 3; 4 2 6; 6 3 9).")):
+    _add(Exercise(
+        f"SW8.1{_k}", "SW8", f"Skalarprodukt und dyadisches Produkt ({_k})", _t,
+        {"a": Vector([1, 2, 3]), "b": Vector([2, 1, 3])}, "dyadisch", _L8 + _l))
+
+_add(Exercise(
+    "SW8.2a", "SW8", "Projektion auf einen Vektor",
+    "b = (3, 4, 4) auf die Gerade durch a = (2, 2, 1) projizieren, b − p ⟂ a prüfen, "
+    "P angeben und zwei Vektoren finden, deren Projektion der Nullvektor ist.",
+    {"A": Vector([2, 2, 1]), "b": Vector([3, 4, 4])}, "projektion",
+    _L8 + "aᵀa = 9, P = ⅑(4 4 2; 4 4 2; 2 2 1), p = Pb = (4, 4, 2), b − p = (−1, 0, 2) "
+    "mit aᵀ(b − p) = 0. Die zwei Vektoren mit Projektion 0 gibt die Musterlösung nicht "
+    "an; loese() nimmt die Lösungen von aᵀb = 0."))
+
+_add(Exercise(
+    "SW8.2b", "SW8", "Projektion auf die Einheitsvektoren",
+    "b = (3, 4, 4) auf eₓ, e_y, e_z projizieren; Projektionsmatrizen angeben und ihre Form begründen.",
+    {"b": Vector([3, 4, 4]),
+     "a": [Vector([1, 0, 0]), Vector([0, 1, 0]), Vector([0, 0, 1])]},
+    "projektion_einheitsvektoren",
+    _L8 + "Pₓ = diag(1, 0, 0), P_y = diag(0, 1, 0), P_z = diag(0, 0, 1): sie fischen die "
+    "richtige Komponente heraus und eliminieren die restlichen."))
+
+_add(Exercise(
+    "SW8.3a", "SW8", "Projektion auf eine Ebene",
+    "b = (3, 4, 4) auf die Ebene durch a₁ = (2, 2, 1) und a₂ = (1, 0, 0) projizieren, "
+    "b − p ⟂ a₁, a₂ prüfen, P angeben, einen Vektor mit Projektion 0 finden.",
+    {"A": _m([[2, 1], [2, 0], [1, 0]]), "b": Vector([3, 4, 4])}, "projektion",
+    _L8 + "(AᵀA)⁻¹ = ⅕(1 −2; −2 9), P = ⅕(5 0 0; 0 4 2; 0 2 1), p = (3, 4.8, 2.4), "
+    "b − p = (0, −0.8, 1.6). Den Vektor mit Projektion 0 gibt die Musterlösung nicht an; "
+    "loese() nimmt die Lösung von Aᵀb = 0. Zeichnen: plot_projektion_raum(A, b)."))
+
+_add(Exercise(
+    "SW8.3b", "SW8", "Projektion auf einen Vektor als Sonderfall",
+    "Zeigen, dass die Projektionsmatrix auf einen eindimensionalen Teilraum aus der "
+    "auf einen mehrdimensionalen folgt.",
+    {"A": Vector([2, 2, 1])}, "projektionsmatrix",
+    _L8 + "Mit A = (a): P = A(AᵀA)⁻¹Aᵀ = aaᵀ/aᵀa."))
+
+_add(Exercise(
+    "SW8.4", "SW8", "Einfache lineare Regression (1)",
+    "Regressionsgerade durch (0, 1), (1, 2), (2, 2): a) A und b, b) AᵀA, c) x̂ = (AᵀA)⁻¹Aᵀb, "
+    "d) zeichnen, e) Projektionsmatrix P.",
+    {"t": [0, 1, 2], "b": [1, 2, 2]}, "regression",
+    _L8 + "AᵀA = (3 3; 3 5), (AᵀA)⁻¹ = ⅙(5 −3; −3 3), x̂ = ⅙(7, 3), "
+    "P = ⅙(5 2 −1; 2 2 2; −1 2 5). Zeichnen: plot_regression(t, b)."))
+
+_add(Exercise(
+    "SW8.5", "SW8", "Einfache lineare Regression (2)",
+    "Dazu der Punkt (3, 3): dieselben Rechnungen, jetzt im R⁴.",
+    {"t": [0, 1, 2, 3], "b": [1, 2, 2, 3]}, "regression",
+    _L8 + "AᵀA = (4 6; 6 14), (AᵀA)⁻¹ = 1/10·(7 −3; −3 2), x̂ = 1/10·(11, 6), "
+    "b = 11/10 + 6/10·t, P = 1/10·(7 4 1 −2; 4 3 2 1; 1 2 3 4; −2 1 4 7)."))
+
+_add(Exercise(
+    "SW8.6", "SW8", "Singuläre Datenmatrix",
+    "Zeigen: hat A zwei linear abhängige Spalten, ist AᵀA nicht invertierbar (3×2-Beispiel).",
+    {"A": _m([[1, 2], [1, 2], [1, 2]])}, "normalmatrix",
+    _L8 + "AᵀA = (3 6; 6 12): die zweite Zeile ist das Doppelte der ersten, also nicht invertierbar."))
+
+_L9 = "Musterlösung (lial-sw-09-loesungen.pdf): "
+_GX = Matrix([["2", "1.1"], ["2", "1.9"], ["4", "2"], ["5", "1.5"], ["7", "2.1"]])
+_GY = Vector([93, 106, 146, 140, 158])
+
+_add(Exercise(
+    "SW9.1a", "SW9", "Fehler orthogonal zum Spaltenraum",
+    "Für die Gewichtheber-Datenmatrix X zeigen: xᵢᵀe = 0 für alle Spalten ist 0 = Xᵀe = Xᵀ(y − Xb̂).",
+    {"X": _GX, "y": _GY}, "pqm",
+    _L9 + "0 = e₁+…+e₅, 0 = 2e₁+2e₂+4e₃+5e₄+7e₅, 0 = 1.1e₁+1.9e₂+2e₃+1.5e₄+2.1e₅, "
+    "kompakt 0 = Xᵀe."))
+
+_add(Exercise(
+    "SW9.1b", "SW9", "Form der Datenmatrix",
+    "Welche Form hat X bei 4 Einflussgrössen und 100 Beobachtungen?",
+    {"n": 4, "m": 100}, "datenmatrix_form",
+    _L9 + "100 × 5-Matrix, denn zu den vier Spalten kommt die Spalte mit lauter Einsen."))
+
+_add(Exercise(
+    "SW9.1c", "SW9", "Die Einserspalte",
+    "Weshalb enthält die Datenmatrix als erste Spalte lauter Einsen?",
+    {"loesung": "Bei n Einflussgrössen ist die Zielgrösse y = b₀·1 + b₁x₁ + … + bₙxₙ: "
+                "die Einserspalte trägt den Achsenabschnitt b₀."},
+    "antwort", _L9 + "y = b₀1 + b₁x₁ + b₂x₂ + ⋯ + bₙxₙ."))
+
+for _k, _t, _l in (("a", "Zeigen, dass die Prädiktionsmatrix P = X(XᵀX)⁻¹Xᵀ symmetrisch und idempotent ist.",
+                    "Pᵀ = P mit (AB)ᵀ = BᵀAᵀ und (Aᵀ)⁻¹ = (A⁻¹)ᵀ; P² = P, weil (XᵀX)⁻¹XᵀX = I."),
+                   ("b", "Zeigen, dass die Residualmatrix Q = I − P symmetrisch und idempotent ist.",
+                    "Qᵀ = Iᵀ − Pᵀ = I − P; Q² = I − 2P + P² = I − P."),
+                   ("c", "Die zentrierende Matrix M = I − (1/m)11ᵀ für m = 5 aufschreiben; Mᵀ = M, "
+                         "M² = M, My = y − ȳ und SQT = yᵀMy zeigen.",
+                    "M = I − ⅕·11ᵀ; Mᵀ = M, M² = M, My = y − ȳ, SQT = (My)ᵀ(My) = yᵀM²y = yᵀMy.")):
+    _add(Exercise(
+        f"SW9.2{_k}", "SW9", f"Prädiktions-, Residual- und zentrierende Matrix ({_k})", _t,
+        {"X": _GX, "y": _GY}, "pqm",
+        _L9 + _l + " Die Musterlösung beweist allgemein; loese() rechnet es am Gewichtheber-Beispiel nach."))
+
+_add(Exercise(
+    "SW9.3", "SW9", "Multiple lineare Regression",
+    "Datenpunkte ((1,1),1), ((2,1),2), ((2,2),3), ((1,2),3): a) X und y, b) XᵀX, c) b̂, "
+    "d) P, Q, M, e) ŷ = Py und e (auch mit Q), f) R².",
+    {"X": _m([[1, 1], [2, 1], [2, 2], [1, 2]]), "y": Vector([1, 2, 3, 3])},
+    "mehrfachregression",
+    _L9 + "XᵀX = (4 6 6; 6 10 9; 6 9 10), b̂ = ¼(−3, 2, 6), P = ¼(3 1 −1 1; 1 3 1 −1; −1 1 3 1; "
+    "1 −1 1 3), ŷ = (1.25, 1.75, 3.25, 2.75), e = (−0.25, 0.25, −0.25, 0.25), SQR = 0.25, "
+    "SQT = 2.75, R² = 1 − 0.25/2.75 = 0.91. Zeichnen: plot_regressionsebene(X, y)."))
 
 
 # ==========================================================================
@@ -410,7 +656,7 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
             r = kleinste_quadrate(a, data["b"], decimal)
             out.steps.append(Step(f"Auf e_{k} projizieren",
                                   detail=f"p = \\frac{{a a^T}}{{a^T a}}\\,b",
-                                  items=[("p", r.p)]))
+                                  items=[(f"P_{k}", r.P), ("p", r.p)]))
             out.highlights.append((f"p_{k}", r.p))
         return out
 
@@ -425,6 +671,9 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
     if ex.method == "projektionsmatrix":
         from ..rechnen.regression import projektionsmatrix
         return projektionsmatrix(data["A"], decimal=decimal)
+
+    if ex.method in _SW79:
+        return _SW79[ex.method](ex, decimal)
 
     if ex.method == "program":
         raise ValueError(
@@ -509,3 +758,151 @@ def _det_property(ex: Exercise, decimal: bool):
     ]
     out.highlights = [(r"\det(A^{-1})", inv_det)]
     return out
+
+
+# ==========================================================================
+# Rechenwege zu den Blättern SW7 bis SW9
+# ==========================================================================
+
+def _ergebnis(ex: Exercise, decimal: bool):
+    from ..rechnen.render import Result
+    out = Result(decimal)
+    out.title, out.summary = ex.title, ex.task
+    return out
+
+
+def _translation_linear(ex, decimal):
+    from ..rechnen.abbildung import pruefe_linear
+    t = ex.data["t"]
+    out = pruefe_linear(lambda v: v + t, decimal=decimal)
+    out.title = f"Ist x ↦ x + ({', '.join(str(v) for v in t)})ᵀ linear?"
+    return out
+
+
+def _orthogonal(ex, decimal, zeilen=False):
+    from ..rechnen.skalarprodukt import pruefe_orthogonal
+    name, A = next((k, v) for k, v in ex.data.items() if isinstance(v, Matrix))
+    out = pruefe_orthogonal(A, decimal, zeilen=zeilen)
+    if name != "A":        # Buchstabe wie auf dem Blatt (B, C, M)
+        out.art = out.summary = out.art.replace("A ist", f"{name} ist", 1)
+        out.steps[-1].note = out.art
+    return out
+
+
+def _laengentreu(ex, decimal):
+    from ..rechnen.render import Step
+    A, v = ex.data["A"], ex.data["v"]
+    hv = (A @ v.as_matrix()).column(0)
+    out = _ergebnis(ex, decimal)
+    lv, lh = float(v.norm()), float(hv.norm())
+    out.steps = [Step("Bild von v", detail=r"h(v) = A\,v", items=[("v", v), ("h(v)", hv)]),
+                 Step("Längen vergleichen", detail=f"|v| = {lv:.4f}, \\quad |h(v)| = {lh:.4f}",
+                      note="Verschieden: h erhält die Länge nicht, ist also nicht orthogonal."
+                      if abs(lv - lh) > 1e-9 else "Gleich lang.")]
+    out.highlights = [("h(v)", hv)]
+    out.decimal = True
+    return out
+
+
+def _homogen_drehung(ex, decimal):
+    from ..rechnen.abbildung import drehung, homogen
+    from ..rechnen.render import Step
+    H = homogen(drehung(ex.data["phi"]))
+    out = _ergebnis(ex, True)
+    out.steps = [Step("Drehmatrix in die linke obere Ecke, Verschiebung 0",
+                      detail=r"\begin{pmatrix} R & 0 \\ 0 & 1 \end{pmatrix}", items=[("H", H)],
+                      note="cos 45° = sin 45° = 1/√2 ≈ 0.7071.")]
+    out.highlights = [("H", H)]
+    return out
+
+
+def _spiegelung_zentrum(ex, decimal):
+    from ..rechnen.homogen_3d import abbildung_um_zentrum
+    out = abbildung_um_zentrum(ex.data["A"], ex.data["c"], namen=("T(-c)", "A", "T(c)"),
+                               decimal=decimal)
+    out.title = "Spiegelung an der Achse x = 1 (Aufgabe 5)"
+    return out
+
+
+def _f_wuerfel(ex, decimal):
+    from ..rechnen.homogen_3d import f_wuerfel
+    return f_wuerfel(ex.data["F"], ex.data["kante"], decimal)
+
+
+def _drehachse(ex, decimal):
+    from ..rechnen.homogen_3d import drehung_3d, drehung_achse
+    from ..rechnen.render import Step
+    r, phi, p = ex.data["r"], ex.data["phi"], ex.data["punkt"]
+    M = drehung_achse(r, phi, p)
+    out = _ergebnis(ex, decimal)
+    proben = all(drehung_achse(e, 90) == drehung_3d(n, 90)
+                 for e, n in (((1, 0, 0), "x"), ((0, 1, 0), "y"), ((0, 0, 1), "z")))
+    out.steps = [
+        Step("Drehung um die Ursprungsgerade (Rodrigues)",
+             detail=r"R = \cos\varphi\, I + (1-\cos\varphi)\,\frac{r r^T}{r^T r} + "
+                    r"\frac{\sin\varphi}{|r|}\,[r]_\times",
+             items=[("r", r), ("M", M)]),
+        Step("Beliebige Gerade durch den Punkt p", detail=r"M = T(p)\,R\,T(-p)",
+             items=[("p", p)], note="Wie Folie 23, nur mit 4×4-Matrizen."),
+        Step("Test", note="Um e₁, e₂, e₃ mit 90° kommt drehung_3d heraus: "
+             + ("stimmt." if proben else "ACHTUNG, weicht ab.")),
+    ]
+    out.highlights = [("M", M)]
+    return out
+
+
+def _dyadisch(ex, decimal):
+    from ..rechnen.skalarprodukt import dyadisches_produkt
+    return dyadisches_produkt(ex.data["a"], ex.data["b"], decimal)
+
+
+def _projektion(ex, decimal):
+    from ..rechnen.regression import kleinste_quadrate, senkrecht_zu_spaltenraum
+    from ..rechnen.render import Step
+    out = kleinste_quadrate(ex.data["A"], ex.data["b"], decimal)
+    out.title = "Orthogonale Projektion von b"
+    null = senkrecht_zu_spaltenraum(ex.data["A"])
+    out.steps.append(Step(
+        "Vektoren mit Projektion 0", detail=r"A^T b = 0 \;\Rightarrow\; P b = 0",
+        items=[(f"n_{k}", v) for k, v in enumerate(null, 1)],
+        note="Alle Vektoren senkrecht auf C(A) (Notizen SW9); nicht in der Musterlösung."))
+    return out
+
+
+def _normalmatrix(ex, decimal):
+    from ..rechnen.regression import normalmatrix
+    return normalmatrix(ex.data["A"], decimal)
+
+
+def _pqm(ex, decimal):
+    from ..rechnen.multiple_regression import pruefe_pqm
+    return pruefe_pqm(ex.data["X"], ex.data["y"], decimal=decimal)
+
+
+def _datenmatrix_form(ex, decimal):
+    from ..rechnen.render import Step
+    n, m = ex.data["n"], ex.data["m"]
+    out = _ergebnis(ex, decimal)
+    out.steps = [Step("Eine Zeile je Beobachtung, eine Spalte je Parameter",
+                      detail=f"X \\in \\mathbb{{R}}^{{{m} \\times {n + 1}}}",
+                      note=f"{n} Einflussgrössen plus die Einserspalte für b₀: {n + 1} Spalten.")]
+    out.highlights = [("X", f"{m} \\times {n + 1}")]
+    return out
+
+
+def _antwort(ex, decimal):
+    from ..rechnen.render import Step
+    out = _ergebnis(ex, decimal)
+    out.steps = [Step("Antwort", note=ex.data["loesung"])]
+    return out
+
+
+_SW79 = {
+    "translation_linear": _translation_linear, "orthogonal": _orthogonal,
+    "orthogonal_zeilen": lambda ex, d: _orthogonal(ex, d, zeilen=True),
+    "laengentreu": _laengentreu, "homogen_drehung": _homogen_drehung,
+    "spiegelung_zentrum": _spiegelung_zentrum, "f_wuerfel": _f_wuerfel,
+    "drehachse": _drehachse, "dyadisch": _dyadisch, "projektion": _projektion,
+    "normalmatrix": _normalmatrix, "pqm": _pqm, "datenmatrix_form": _datenmatrix_form,
+    "antwort": _antwort,
+}
