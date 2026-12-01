@@ -374,11 +374,12 @@ def zusammensetzen(*matrizen, namen: Sequence[str] | None = None, P=None,
 def spiegelung_achse_weg(phi_grad, decimal: bool = False) -> ZusammensetzungResult:
     """
     Spiegelung an einer Achse durch den Ursprung als Zusammensetzung (Folie 20):
-    Drehung um −φ, Spiegelung an der x-Achse, Drehung um φ.
+    Drehung um −φ, Spiegelung an der x-Achse, Drehung um φ, also
+    S = R(φ)·S_x·R(−φ) wie in den Nachmittagsnotizen SW 6.
     """
     phi = parse_number(phi_grad)
     out = zusammensetzen(drehung(-phi), spiegelung_x(), drehung(phi),
-                         namen=(r"D_{-\varphi}", "S_x", r"D_{\varphi}"),
+                         namen=(r"R(-\varphi)", "S_x", r"R(\varphi)"),
                          decimal=decimal)
     closed = spiegelung_achse(phi)
     out.title = "Spiegelung an einer Achse durch den Ursprung"
@@ -386,10 +387,10 @@ def spiegelung_achse_weg(phi_grad, decimal: bool = False) -> ZusammensetzungResu
         "Geschlossene Form",
         detail=(r"\begin{pmatrix}\cos 2\varphi & \sin 2\varphi \\ "
                 r"\sin 2\varphi & -\cos 2\varphi\end{pmatrix}"),
-        items=[(r"S_\varphi", closed)],
+        items=[("S", closed)],
         note=("Stimmt mit dem Produkt überein." if _nah(closed, out.matrix)
               else "ACHTUNG: weicht vom Produkt ab.")))
-    out.highlights = [(r"S_\varphi", closed)]
+    out.highlights = [("S", closed)]
     return out
 
 

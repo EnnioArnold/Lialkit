@@ -227,10 +227,12 @@ def spat(u, v, w, decimal: bool = False) -> SpatResult:
              note="Das entspricht Grundfläche mal Höhe."),
         Step("Als Determinante gelesen",
              detail=r"\det\begin{pmatrix}"
-                    + r" \\ ".join(" & ".join(tex_number(x, decimal) for x in vec)
-                                   for vec in (u.values, v.values, w.values))
+                    + r" \\ ".join(" & ".join(tex_number(vec[i], decimal)
+                                              for vec in (u.values, v.values, w.values))
+                                   for i in range(3))
                     + r"\end{pmatrix} = " + tex_number(value, decimal),
-             note="Das Spatprodukt ist die Determinante der drei Vektoren."),
+             note="Das Spatprodukt ist die Determinante der Matrix mit den drei "
+                  "Vektoren als Spalten (SW 4, Folie 22: a, b, c)."),
     ]
     return result
 
@@ -355,13 +357,23 @@ def cauchy_schwarz(u, v, decimal: bool = True) -> Result:
 # ==========================================================================
 
 class Line:
-    """Eine Gerade in Parameterform: x = p + t · d."""
+    """
+    Eine Gerade in Punkt-Richtungsform g: r = p + λu (SW 1, Folie 20).
+
+    Der Richtungsvektor heisst auf den Folien u; im Code bleibt das Attribut
+    `d` (alte API), `u` ist derselbe Vektor.
+    """
 
     def __init__(self, point, direction):
         self.p = _vec(point)
         self.d = _vec(direction)
         if self.d.is_zero():
             raise ValueError("Der Richtungsvektor darf nicht der Nullvektor sein")
+
+    @property
+    def u(self) -> Vector:
+        """Richtungsvektor u wie auf Folie 20 (= d)."""
+        return self.d
 
     def at(self, t) -> Vector:
         return self.p + self.d.scaled(t)
@@ -374,7 +386,8 @@ class Line:
         """
         Schnittpunkt zweier Geraden.
 
-        Gesucht sind λ und μ mit p + λd = q + μe. Das ist ein lineares
+        Gesucht sind λ und μ mit p + λu = q + μv (g: r = p + λu, h: r = q + μv,
+        SW 1, Folie 20). Das ist ein lineares
         Gleichungssystem mit zwei Unbekannten und so vielen Gleichungen wie
         der Raum Dimensionen hat — in der Ebene also quadratisch, im Raum
         überbestimmt. Darum kann es im Raum auch windschiefe Geraden geben.
@@ -391,10 +404,11 @@ class Line:
                          for i in range(len(self.p))], augmented=True)
         out.steps = [
             Step("Gleichsetzen",
-                 detail=r"p + \lambda d = q + \mu e \;\Rightarrow\; "
-                        r"\lambda d - \mu e = q - p",
+                 detail=r"p + \lambda u = q + \mu v \;\Rightarrow\; "
+                        r"\lambda u - \mu v = q - p",
                  items=[("(A \\mid b)", system)],
-                 note="Die Unbekannten sind λ und μ."),
+                 note="g: r = p + λu und h: r = q + μv gleichsetzen (SW 1, "
+                      "Folie 20); die Unbekannten sind λ und μ."),
         ]
         info = system.analyze()
         if info["type"] == "none":
@@ -488,9 +502,10 @@ class Plane:
                  items=[("n", self.n), ("c", self.c)],
                  note=self.coordinate_form(decimal)),
             Step("Gerade einsetzen",
-                 detail=(r"n \cdot (p + \lambda d) = c \;\Rightarrow\; "
-                         r"\lambda\, (n \cdot d) = c - n \cdot p"),
-                 note=f"n·d = {fmt(denominator, decimal)}, "
+                 detail=(r"n \cdot (p + \lambda u) = c \;\Rightarrow\; "
+                         r"\lambda\, (n \cdot u) = c - n \cdot p"),
+                 note=f"g: r = p + λu (SW 1, Folie 21) einsetzen: "
+                      f"n·u = {fmt(denominator, decimal)}, "
                       f"c − n·p = {fmt(offset, decimal)}"),
         ]
         if denominator == 0:
