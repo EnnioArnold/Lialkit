@@ -24,6 +24,7 @@ Kurzübersicht
     drehung_um_zentrum(90, (2, 3))   # homogene Koordinaten (SW 7)
     regression([(0, 6), (1, 0), (2, 0)])   # Regressionsgerade (SW 8)
     mehrfachregression(X, y)    # mehrere Einflussgrössen, P, Q, R² (SW 9)
+    plot_projektion_raum(A, b)  # b, p und e ⟂ C(A) im Raum (SW 8)
 
     u, v = Vector([1, 2, 3]), Vector([4, 5, 6])
     cross(u, v)
@@ -83,6 +84,15 @@ from .rechnen.multiple_regression import (GEWICHTHEBER_X, GEWICHTHEBER_Y,
 from .grafik.plots_projektion import (plot_mehrfachregression, plot_regression,
                                       plot_skalarprodukt)
 
+# Übungsblätter SW7 bis SW9
+from .rechnen.skalarprodukt import DyadischResult, dyadisches_produkt
+from .rechnen.homogen_3d import (BUCHSTABE_F_SW7, WuerfelResult, abbilden_3d,
+                                 drehung_achse, f_wuerfel)
+from .rechnen.regression import NormalmatrixResult, normalmatrix, senkrecht_zu_spaltenraum
+from .rechnen.multiple_regression import pruefe_pqm
+from .grafik.plots_raum import (WUERFEL, plot_f_wuerfel, plot_homogen_3d,
+                                plot_projektion_raum, plot_regressionsebene)
+
 # Die Module liegen in Unterordnern; die alten Namen (lialkit.core, lialkit.anim,
 # lialkit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
 import importlib as _il, sys as _sys
@@ -97,6 +107,7 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("regression", "rechnen.regression"),
                       ("multiple_regression", "rechnen.multiple_regression"),
                       ("plots_projektion", "grafik.plots_projektion"),
+                      ("plots_raum", "grafik.plots_raum"),
                       ("plots_abbildung", "grafik.plots_abbildung"), ("exercises", "aufgaben.exercises"),
                       ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -153,6 +164,11 @@ __all__ = [
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
     "plot_transformation", "has_plotly",
+    # Übungsblätter SW7 bis SW9
+    "dyadisches_produkt", "DyadischResult", "drehung_achse", "abbilden_3d", "f_wuerfel",
+    "WuerfelResult", "BUCHSTABE_F_SW7", "normalmatrix", "NormalmatrixResult",
+    "senkrecht_zu_spaltenraum", "pruefe_pqm", "WUERFEL",
+    "plot_homogen_3d", "plot_f_wuerfel", "plot_projektion_raum", "plot_regressionsebene",
     # Darstellung
     "Result", "Step", "show_matrix", "tex_matrix", "tex_vector", "text_matrix",
 ]
@@ -178,11 +194,14 @@ def info() -> str:
         "  pruefe_orthogonal, drehung_um_zentrum, drehung_3d, verschiebung_3d (SW 7)",
         "  regression, kleinste_quadrate, projektionsmatrix (SW 8: Regression, Projektion)",
         "  mehrfachregression, zentriermatrix, residualmatrix (SW 9: multiple Regression, R²)",
+        "  drehung_achse, f_wuerfel, abbilden_3d, dyadisches_produkt (Blätter SW 7, SW 8)",
+        "  senkrecht_zu_spaltenraum (Aᵀb = 0), normalmatrix, pruefe_pqm (Blätter SW 8, SW 9)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",
         "  plot_abbildung, plot_basiswechsel, plot_rotationsreihe",
         "  plot_skalarprodukt (SW 7), plot_regression (SW 8), plot_mehrfachregression (SW 9)",
+        "  plot_homogen_3d, plot_f_wuerfel (SW 7), plot_projektion_raum (SW 8), plot_regressionsebene (SW 9)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",
