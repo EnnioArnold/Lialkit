@@ -460,14 +460,16 @@ def testbild(m: int = 49, n: int = 83):
     h = m / n
 
     def strich(x0, y0, x1, y1, dicke):
+        """1 im Strich, 0 ausserhalb, mit weicher Kante (wie ein geglättetes Pixelbild)."""
         px, py = x - x0, y - y0
         dx, dy = x1 - x0, y1 - y0
         t = np.clip((px * dx + py * dy) / (dx * dx + dy * dy), 0, 1)
-        return np.hypot(px - t * dx, py - t * dy) < dicke
+        d = np.hypot(px - t * dx, py - t * dy)
+        return np.clip((dicke - d) / (0.012 * h) + 0.5, 0, 1)
 
     oben, unten = 0.12 * h, 0.9 * h
-    tinte = (strich(0.5, oben, 0.32, unten, 0.045 * h) | strich(0.5, oben, 0.68, unten, 0.045 * h)
-             | strich(0.39, 0.62 * h, 0.61, 0.62 * h, 0.035 * h))
-    bild = 0.92 - 0.12 * x
-    bild[tinte] = 0.05
-    return bild
+    tinte = np.maximum.reduce([strich(0.5, oben, 0.32, unten, 0.045 * h),
+                               strich(0.5, oben, 0.68, unten, 0.045 * h),
+                               strich(0.39, 0.62 * h, 0.61, 0.62 * h, 0.035 * h)])
+    rauschen = np.random.default_rng(12).normal(0, 0.02, (m, n))   # Papierkorn: voller Rang wie Folie 7
+    return np.clip((0.92 - 0.12 * x) * (1 - tinte) + 0.05 * tinte + rauschen, 0, 1)
