@@ -4439,8 +4439,10 @@ class MoviePlayer(QWidget):
         player.play()
         self.btn_play.setText("Pause")
 
-    def _video_size(self, size):
+    def _video_size(self, *_):
         """Echtes Seitenverhältnis übernehmen, sonst stehen Balken am Rand."""
+        # videoSizeChanged() trägt in Qt 6 kein Argument: Grösse vom Sink lesen.
+        size = self.player.videoSink().videoSize() if self.player else QSize()
         if size.isValid() and size.width() > 0:
             self.aspect = size.height() / size.width()
             self.rescale()
