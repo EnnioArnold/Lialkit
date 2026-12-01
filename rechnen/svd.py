@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from .core import Matrix, Vector, fmt
+from .eigen import _nullstellen, charakteristisches_polynom, poly_tex
 from .render import Result, Step, tex_number
 
 __all__ = ["SVDResult", "KompressionResult", "singulaerwertzerlegung", "svd",
@@ -155,74 +156,30 @@ def _orthogonal(vs, gegen=()) -> list[list[Fraction]]:
 
 
 # --------------------------------------------------------------------------
-# Eigenwerte symmetrischer Matrizen
-# shortcut: dupliziert SW10-Eigenwertrechnung, nach Merge auf rechnen/eigen.py umstellen
+# Eigenwerte symmetrischer Matrizen (Polynom und Nullstellen aus SW 10, rechnen/eigen.py)
 # --------------------------------------------------------------------------
 
-def _charpoly(S: Matrix) -> list[Fraction]:
-    """Koeffizienten c₀ … cₙ von p(λ) = det(λI − S) (Faddeev-LeVerrier, exakt)."""
-    n = S.n
-    c = [F(0)] * n + [F(1)]
-    M = Matrix.zeros(n, n)
-    for k in range(1, n + 1):
-        M = S @ M + Matrix.identity(n).scaled(c[n - k + 1])
-        c[n - k] = -(S @ M).trace() / k
-    return c
-
-
-def _tex_poly(c: list[Fraction]) -> str:
-    out = ""
-    for k in range(len(c) - 1, -1, -1):
-        a = c[k]
-        if a == 0:
-            continue
-        mag = abs(a)
-        teil = ("" if mag == 1 and k else tex_number(mag)) + ("" if k == 0 else "\\lambda" if k == 1 else f"\\lambda^{k}")
-        out += ("-" if a < 0 else "+" if out else "") + (" " if out else "") + teil + " "
-    return out.strip() or "0"
-
-
-def _horner(c, x):
-    y = F(0)
-    for a in reversed(c):
-        y = y * x + a
-    return y
-
-
-def _abspalten(c, x):
-    """p(λ) / (λ − x) für eine Nullstelle x."""
-    n = len(c) - 1
-    q = [F(0)] * n
-    rest = c[n]
-    for k in range(n - 1, -1, -1):
-        q[k] = rest
-        rest = c[k] + rest * x
-    return q
+def _tex_poly(S: Matrix) -> str:
+    """det(λI − S) als LaTeX, normiert (höchster Koeffizient 1)."""
+    return poly_tex([c * (-1) ** S.n for c in charakteristisches_polynom(S).koeffizienten])
 
 
 def _eigenwerte(S: Matrix) -> list[tuple[float, Fraction | None, str]]:
     """
     Eigenwerte der symmetrischen Matrix S absteigend als (Wert, exakt|None, TeX).
-    Rationale Nullstellen werden aus den Gleitkomma-Näherungen geraten und mit
-    p(λ) = 0 exakt geprüft; bleibt ein quadratischer Rest, kommt λ = a ± √d.
+    Rationale Nullstellen exakt, ein quadratischer Rest als λ = a ± √d.
     """
     import numpy as np
 
-    c = _charpoly(S)
-    naeh = sorted(np.linalg.eigvalsh(np.array([[float(x) for x in r] for r in S.rows])), reverse=True)
-    out = []
-    for x in naeh:
-        kand = F(x).limit_denominator(1000)
-        if len(c) > 1 and _horner(c, kand) == 0:
-            c = _abspalten(c, kand)
-            out.append((float(kand), kand, tex_number(kand)))
-    if len(c) == 3:                                       # λ² + bλ + e: λ = −b/2 ± √(b²/4 − e)
-        a, d = -c[1] / 2, c[1] ** 2 / 4 - c[0]
-        for vz in (1, -1):
-            out.append((float(a) + vz * math.sqrt(float(d)), None,
-                        f"{tex_number(a)} {'+' if vz > 0 else '-'} \\sqrt{{{tex_number(d)}}}"))
-    elif len(c) > 3:
-        rest = [x for x in naeh if not any(abs(x - o[0]) < 1e-9 for o in out)]
+    werte = _nullstellen(charakteristisches_polynom(S).koeffizienten)[0]
+    out = [(float(w.wert), w.wert if w.exakt else None, w.tex) for w in werte if w.reell]
+    if len(out) < len(werte):
+        # np.roots macht aus mehrfachen irrationalen λ komplexe Paare; S ist symmetrisch, also eigvalsh
+        naeh = np.linalg.eigvalsh(np.array([[float(x) for x in r] for r in S.rows]))
+        out = [o for o in out if o[1] is not None]
+        rest = list(naeh)
+        for o in out:
+            rest.pop(int(np.argmin([abs(x - o[0]) for x in rest])))
         out += [(float(x), None, tex_number(float(x))) for x in rest]
     return sorted(out, key=lambda t: -t[0])
 
@@ -353,7 +310,7 @@ def singulaerwertzerlegung(A, decimal: bool = False) -> SVDResult:
              items=[("A^T A", AtA), ("A A^T", AAt)],
              note="Spalten von V: Eigenvektoren von AᵀA, Spalten von U: Eigenvektoren von AAᵀ (Folie 14)."),
         Step("Charakteristische Gleichung",
-             detail=f"\\det({klein} - \\lambda I) = 0 \\;\\Leftrightarrow\\; {_tex_poly(_charpoly(S0))} = 0",
+             detail=f"\\det({klein} - \\lambda I) = 0 \\;\\Leftrightarrow\\; {_tex_poly(S0)} = 0",
              note=f"Gerechnet mit der kleineren Matrix {klein.replace(' ', '').replace('^T', 'ᵀ')}: "
                   "AᵀA und AAᵀ haben dieselben Eigenwerte ≠ 0 (Folie 15, Folie 22)."),
         Step("Eigenwerte und Singulärwerte",

@@ -17,7 +17,8 @@ from lialkit.grafik import anim
 from lialkit.grafik.plots_svd import (plot_bildkompression, plot_singulaerwerte, plot_svd_abbildung,
                                       plot_svd_kugel)
 from lialkit.rechnen.core import Matrix
-from lialkit.rechnen.svd import (_charpoly, _eigenwerte, bildkompression, rang_k_approximation,
+from lialkit.rechnen.eigen import charakteristisches_polynom
+from lialkit.rechnen.svd import (_eigenwerte, bildkompression, rang_k_approximation,
                                  singulaerwertzerlegung, testbild)
 
 FAILS = []
@@ -46,7 +47,7 @@ def zerlegung_ok(r):
 print("Folien 15 bis 19: A = (4 4; −3 3)")
 r = singulaerwertzerlegung([[4, 4], [-3, 3]])
 check(r.AtA == Matrix([[25, 7], [7, 25]]), "AᵀA (Folie 15)")
-check(_charpoly(r.AtA) == [576, -50, 1], "λ² − 50λ + 576 (Folie 15)")
+check(charakteristisches_polynom(r.AtA).koeffizienten == [1, -50, 576], "λ² − 50λ + 576 (Folie 15)")
 check(r.eigenwerte == [32, 18], "λ₁ = 32, λ₂ = 18")
 check(nah([r.sigma], [[math.sqrt(32), math.sqrt(18)]]), "σ = 4√2, 3√2 (Folie 16)")
 check(r.U == Matrix([[1, 0], [0, -1]]), "U = (1 0; 0 −1) exakt (Folie 17)")
