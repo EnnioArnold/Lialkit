@@ -193,7 +193,7 @@ def plot_spektralzerlegung(A, titel: str = "", groesse: float = 4.0, absteigend:
     if n not in (2, 3):
         raise ValueError("Gezeichnet werden 2×2- und 3×3-Matrizen")
     teile = [("A", M)] + [
-        (("= " if i == 0 else "+ ") + f"λ{_i(i + 1)} x{_i(i + 1)} x{_i(i + 1)}$^T$   (λ{_i(i + 1)} = {_lam(float(w))})",
+        (("= " if i == 0 else "+ ") + f"λ{_i(i + 1)} x{_i(i + 1)} x{_i(i + 1)}ᵀ   (λ{_i(i + 1)} = {_lam(float(w))})",
          float(w) * np.array([[float(c) for c in r] for r in T.rows]))
         for i, (w, T) in enumerate(zip(s.eigenwerte, s.terme))]
     fig = plt.figure(figsize=(groesse * len(teile), groesse + 0.4))
