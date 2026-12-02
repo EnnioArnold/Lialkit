@@ -40,7 +40,7 @@ class AufgabenSeite(QWidget):
         super().__init__(parent)
         self.setObjectName("page")
         self.win = window
-        self.decimal = False
+        self.decimal = Q.einstellung("dezimal", False, bool)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(32, 28, 32, 32)
         outer.setSpacing(0)
@@ -80,9 +80,10 @@ class AufgabenSeite(QWidget):
         olay = self.card_out.lay
         row = QHBoxLayout()
         row.setSpacing(8)
-        self.btn = Q.pill("Lösung zeigen", "primary", self.loesen)
+        self.gezeigt = False
+        self.btn = Q.pill("Lösung zeigen", "primary", self.umschalten)
         row.addWidget(self.btn)
-        self.seg_fmt = Q.Segmented(["Brüche", "Dezimal"], 0)
+        self.seg_fmt = Q.Segmented(["Brüche", "Dezimal"], int(self.decimal))
         self.seg_fmt.changed.connect(self._format)
         row.addWidget(self.seg_fmt)
         row.addStretch(1)
@@ -106,7 +107,19 @@ class AufgabenSeite(QWidget):
     def key(self) -> str:
         return self.keys[max(0, self.liste.currentRow())]
 
+    def _knopf(self):
+        self.btn.setText("Lösung verbergen" if self.gezeigt else "Lösung zeigen")
+
+    def umschalten(self):
+        """Ein Knopf: erst Lösung zeigen, danach wieder verbergen."""
+        if self.gezeigt:
+            self.zeigen()
+        else:
+            self.loesen()
+
     def zeigen(self, _row=None):
+        self.gezeigt = False
+        self._knopf()
         ex = E.aufgabe(self.key())
         self.view.show_result(aufgabe_als_result(ex), self.decimal)
         self.btn.setEnabled(ex.method not in OHNE_RECHNUNG)
@@ -114,7 +127,7 @@ class AufgabenSeite(QWidget):
 
     def _format(self, i: int):
         self.decimal = bool(i)
-        self.loesen()
+        self.loesen() if self.gezeigt else self.zeigen()
 
     def loesen(self):
         ex = E.aufgabe(self.key())
@@ -125,12 +138,16 @@ class AufgabenSeite(QWidget):
             res = E.loese(ex.key, decimal=self.decimal)
         except (ValueError, ZeroDivisionError) as exc:
             self.view.show_error(f"{ex.note}\n\n{exc}" if ex.note else str(exc))
+            self.gezeigt = True
+            self._knopf()
             return
         if not hasattr(res, "steps"):                 # manche Aufgaben geben eine Zahl/Matrix
             out = Result(self.decimal)
             out.title, out.summary, out.highlights = ex.title, ex.task, [("", res)]
             res = out
         self.view.show_result(res, self.decimal)
+        self.gezeigt = True
+        self._knopf()
         Q.funken_bei(self.btn)
 
     def restyle(self):
