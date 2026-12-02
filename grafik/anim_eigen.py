@@ -107,12 +107,19 @@ def build_scenes():
             e0 = VGroup(*[pfeil(x, th.accent, 6) for x in eigen])
             e1 = VGroup(*[pfeil(A @ x, th.accent, 6) for x in eigen])
 
-            self.play(FadeIn(achsen), FadeIn(kopf), FadeIn(ring), run_time=1.0)
+            def unten(text):
+                z = Text(text, font_size=25, color=th.text)
+                return z.to_edge(DOWN, buff=0.4)
+
+            z1 = unten("Ein Kranz aus Einheitsvektoren x; zwei Richtungen sind orange markiert.")
+            self.play(FadeIn(achsen), mod.Write(kopf), FadeIn(ring), FadeIn(z1), run_time=1.2)
             self.play(FadeIn(pfeile), FadeIn(e0), run_time=1.0)
-            self.wait(0.5)
+            self.wait(0.8)
+            z2 = unten("A bewegt jeden Vektor: x ↦ A·x. Fast alle ändern ihre Richtung.")
+            self.play(mod.FadeTransform(z1, z2), run_time=0.6)
             self.play(Transform(pfeile, bilder), Transform(ring, ellipse),
                       Transform(e0, e1), run_time=3.5)
-            self.wait(0.5)
+            self.wait(0.8)
 
             # Aufleuchten: Eigengeraden, breite durchscheinende Kopie, Beschriftung
             if eigen:
@@ -131,9 +138,7 @@ def build_scenes():
                 fazit = "Nur die Eigenvektoren bleiben auf ihrer Geraden."
             else:
                 fazit = "Keine reellen Eigenwerte: jede Richtung dreht sich."
-            schluss = Text(fazit, font_size=24, color=th.text)
-            schluss.next_to(kopf, DOWN, buff=0.5, aligned_edge=LEFT)
-            self.play(FadeIn(schluss), run_time=0.8)
+            self.play(mod.FadeTransform(z2, unten(fazit)), run_time=0.8)
             self.wait(2.0)
 
     return {"eigen": EigenScene}

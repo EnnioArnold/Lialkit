@@ -941,9 +941,9 @@ def _build_map_scenes():
     Anfangs- und Endbild ineinander zu überführen. Auch hier ohne LaTeX.
     """
     mod = importlib.import_module(engine())
-    Scene, VGroup, VMobject, Arrow, FadeIn, Transform, DOWN, UP, LEFT = (
+    Scene, VGroup, VMobject, Arrow, FadeIn, Transform, FadeTransform, Write, DOWN, UP, LEFT = (
         getattr(mod, n) for n in (
-            "Scene VGroup VMobject Arrow FadeIn Transform DOWN UP LEFT".split()))
+            "Scene VGroup VMobject Arrow FadeIn Transform FadeTransform Write DOWN UP LEFT".split()))
     Text = _swiss_text(mod.Text)
     import math
     import numpy as np
@@ -1032,16 +1032,40 @@ def _build_map_scenes():
                     pfeile1.add(Arrow(pt(*t), pt(*ende), buff=0,
                                       color=th.accent, stroke_width=6))
 
-            self.play(FadeIn(start), FadeIn(koerper_0), FadeIn(kopf), FadeIn(legende),
-                      run_time=1.0)
+            def unten(text):
+                z = Text(text, font_size=25, color=th.text)
+                if z.width > 12.6:
+                    z.scale(12.6 / z.width)
+                return z.to_edge(mod.DOWN, buff=0.35)
+
+            def marke(text, k, ende, farbe):
+                r = ende / max(np.linalg.norm(ende), 1e-9)
+                return Text(text, font_size=26, color=farbe).move_to(
+                    pt(*ende) + np.array([r[0], r[1], 0.0]) * 0.4)
+
+            tags0, tags1 = VGroup(), VGroup()
+            for k in range(2):
+                if np.linalg.norm(A[:, k]) > 1e-6:
+                    tags0.add(marke("e₁" if k == 0 else "e₂", k, np.eye(2)[k], th.accent))
+                    tags1.add(marke("a₁" if k == 0 else "a₂", k, A[:, k] + t, th.accent))
+            zeile = unten("Das Gitter, ein Körper und die Basisvektoren e₁, e₂.")
+            self.play(FadeIn(start), FadeIn(koerper_0), Write(kopf), FadeIn(legende), FadeIn(zeile),
+                      run_time=1.2)
             self.add(koerper)
             if len(pfeile0):
-                self.play(FadeIn(pfeile0), run_time=0.5)
-            self.wait(0.6)
+                self.play(FadeIn(pfeile0), FadeIn(tags0), run_time=0.8)
+            self.wait(0.8)
+            z2 = unten("A bewegt den ganzen Raum: e₁ und e₂ landen auf den Spalten a₁, a₂ von A.")
+            self.play(FadeTransform(zeile, z2), run_time=0.6)
             self.play(Transform(start, ziel), Transform(koerper, koerper_1),
-                      *( [Transform(pfeile0, pfeile1)] if len(pfeile0) else [] ),
+                      *([Transform(pfeile0, pfeile1), Transform(tags0, tags1)] if len(pfeile0) else []),
                       run_time=3.2)
-            self.wait(1.8)
+            self.wait(0.8)
+            d = abs(float(np.linalg.det(A)))
+            z3 = unten(f"Flächen werden mit |det A| = {d:.4g} multipliziert." if d > 1e-9 else
+                       "det A = 0: die Ebene fällt auf eine Gerade (oder einen Punkt) zusammen.")
+            self.play(FadeTransform(z2, z3), run_time=0.6)
+            self.wait(2.2)
 
     return {"abbild": AbbildScene}
 
@@ -1144,6 +1168,8 @@ _neue_szenen("raum", {"abbild_3d": 6, "drehachse": 7, "gerade_ebene": 6},
              abbild_3d="Abbild3DScene", drehachse="DrehachseScene", gerade_ebene="GeradeEbeneScene")
 _neue_szenen("posdef", {"posdef": 5}, posdef="PosDefScene")
 _neue_szenen("regression", {"regr_gerade": 12}, regr_gerade="RegressionGeradeScene")
+_neue_szenen("spiegel", {"spiegel": 9}, spiegel="SpiegelScene")
+_neue_szenen("potenz", {"potenz": 9}, potenz="PotenzScene")
 _neue_szenen("linkomb", {"linkomb": 12, "linkomb_3d": 12},
              linkomb="LinKombScene", linkomb_3d="LinKomb3DScene")
 

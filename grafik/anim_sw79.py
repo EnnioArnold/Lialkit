@@ -81,10 +81,10 @@ def build():
     from .anim import _build_vector_scenes
     mod = importlib.import_module(engine())
     Scene, ThreeDScene, ThreeDAxes, VGroup, VMobject, Polygon, Dot, Dot3D, Line, \
-        DashedLine, FadeIn, Create, Transform, DOWN, UP, LEFT, RIGHT, DEGREES = (
+        DashedLine, FadeIn, Create, Transform, FadeTransform, DOWN, UP, LEFT, RIGHT, DEGREES = (
             getattr(mod, n) for n in (
                 "Scene ThreeDScene ThreeDAxes VGroup VMobject Polygon Dot Dot3D Line "
-                "DashedLine FadeIn Create Transform DOWN UP LEFT RIGHT DEGREES").split())
+                "DashedLine FadeIn Create Transform FadeTransform DOWN UP LEFT RIGHT DEGREES").split())
     Text = _swiss_text(mod.Text)
     import numpy as np
 
@@ -126,18 +126,31 @@ def build():
                           Text(self.job.vector_note or "M = T(c) · A · T(−c)",
                                font_size=22, color=th.muted))
             kopf.arrange(DOWN, buff=0.18, aligned_edge=LEFT).to_corner(UP + LEFT, buff=0.5)
-            schritt = Text("", font_size=24, color=th.text).to_corner(UP + RIGHT, buff=0.5)
+            schritt = None
             zentrum = Dot(pt(*c), color=th.accent, radius=0.08)
             original = zug(P0, th.accent, 5)
             koerper = zug(P0, th.text, 4)
-            self.play(FadeIn(achsen), FadeIn(kopf), FadeIn(original), FadeIn(zentrum), run_time=1.0)
+            # Gitter geht mit dem Körper: verschieben, mit A abbilden, zurückschieben (ApplyMatrix)
+            nx, ny = int(8.0 / u) + 2, int(4.6 / u) + 2
+            gitter = mod.NumberPlane(
+                x_range=[-nx, nx, 1], y_range=[-ny, ny, 1], x_length=2 * nx * u, y_length=2 * ny * u,
+                background_line_style=dict(stroke_color=th.muted, stroke_width=1.2, stroke_opacity=0.35),
+                axis_config=dict(stroke_opacity=0.0)).move_to(pt(0, 0))
+            self.add(gitter)
+            self.play(FadeIn(gitter), FadeIn(achsen), FadeIn(kopf), FadeIn(original), FadeIn(zentrum), run_time=1.0)
             self.add(koerper)
-            for P, text, z in ((P1, "1. T(−c): Zentrum in den Ursprung", np.zeros(2)),
+            vc = np.array([c[0] * u, c[1] * u, 0.0])
+            bewegung = [lambda: gitter.animate.shift(-vc),
+                        lambda: mod.ApplyMatrix(A, gitter, about_point=pt(0, 0)),
+                        lambda: gitter.animate.shift(vc)]
+            for (P, text, z), gitter_schritt in zip(((P1, "1. T(−c): Zentrum in den Ursprung", np.zeros(2)),
                                (P2, "2. A wirkt um den Ursprung", np.zeros(2)),
-                               (P3, "3. T(c): zurückschieben", c)):
-                neu = Text(text, font_size=24, color=th.text).to_corner(UP + RIGHT, buff=0.5)
-                self.play(Transform(koerper, zug(P, th.text, 4)), Transform(schritt, neu),
+                               (P3, "3. T(c): zurückschieben", c)), bewegung):
+                neu = Text(text, font_size=25, color=th.text).to_edge(DOWN, buff=0.4)
+                self.play(gitter_schritt(), Transform(koerper, zug(P, th.text, 4)),
+                          FadeIn(neu) if schritt is None else FadeTransform(schritt, neu),
                           zentrum.animate.move_to(pt(*z)), run_time=1.6)
+                schritt = neu
                 self.wait(0.5)
             self.wait(1.2)
 

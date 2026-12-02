@@ -20,8 +20,8 @@ def build():
     from .. import design as D
 
     mod = importlib.import_module(engine())
-    Scene, VGroup, VMobject, Arrow, FadeIn, Transform, DOWN, UP, LEFT, RIGHT = (
-        getattr(mod, n) for n in "Scene VGroup VMobject Arrow FadeIn Transform DOWN UP LEFT RIGHT".split())
+    Scene, VGroup, VMobject, Arrow, FadeIn, Transform, FadeTransform, Write, DOWN, UP, LEFT, RIGHT = (
+        getattr(mod, n) for n in "Scene VGroup VMobject Arrow FadeIn Transform FadeTransform Write DOWN UP LEFT RIGHT".split())
     Text = _swiss_text(mod.Text)
     import numpy as np
 
@@ -62,6 +62,16 @@ def build():
                     g.add(Arrow(pt((0, 0)), pt(ende), buff=0, color=farbe, stroke_width=6))
                 return g
 
+            def gitter(M):
+                """Mitgehendes Koordinatengitter: die Bilder der Geraden x = a und y = a."""
+                g = VGroup()
+                for a in range(-6, 7):
+                    for p0, p1 in (((a, -6), (a, 6)), ((-6, a), (6, a))):
+                        m = VMobject(color=th.muted, stroke_width=1.2, stroke_opacity=0.4)
+                        m.set_points_as_corners([pt(M @ np.array(p0, float)), pt(M @ np.array(p1, float))])
+                        g.add(m)
+                return g
+
             def kopf(text):
                 g = VGroup(Text(text, font_size=30, color=th.text))
                 if job.vector_note:
@@ -79,12 +89,15 @@ def build():
 
             form, pf, titel = kurve(stufen[0][1]), pfeile(stufen[0][2]), kopf(stufen[0][0])
             form.set_color(th.accent)
-            self.play(FadeIn(achsen), FadeIn(form), FadeIn(pf), FadeIn(titel), FadeIn(legende),
-                      run_time=1.0)
+            netz = gitter(np.eye(2))
+            self.play(FadeIn(netz), FadeIn(achsen), FadeIn(form), FadeIn(pf), Write(titel),
+                      FadeIn(legende), run_time=1.4)
             self.wait(0.8)
             for text, M, P in stufen[1:]:
+                neu = kopf(text)
                 self.play(Transform(form, kurve(M)), Transform(pf, pfeile(P)),
-                          Transform(titel, kopf(text)), run_time=2.2)
+                          Transform(netz, gitter(M)), FadeTransform(titel, neu), run_time=2.2)
+                titel = neu
                 self.wait(0.9)
             self.wait(1.2)
 
