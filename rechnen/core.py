@@ -47,6 +47,11 @@ def parse_number(text) -> Num:
         raise ValueError(f"'{text}' ist keine gültige Zahl") from exc
 
 
+def _ist_naeherung(x) -> bool:
+    """Ein Bruch mit riesigem Nenner ist ein umgewandelter float (z. B. 1/√2), kein echter Bruch."""
+    return isinstance(x, Fraction) and x.denominator > 10**6
+
+
 def fmt(x, decimal: bool = False, digits: int = 4) -> str:
     """
     Zahl als Text. Brüche bleiben Brüche, ausser decimal=True.
@@ -56,7 +61,7 @@ def fmt(x, decimal: bool = False, digits: int = 4) -> str:
     """
     if isinstance(x, float):
         return f"{x:.{digits}f}".rstrip("0").rstrip(".").replace("-", MINUS)
-    if decimal:
+    if decimal or _ist_naeherung(x):
         v = float(x)
         out = (f"{v:g}" if v == int(v)
                else f"{v:.{digits}f}".rstrip("0").rstrip("."))
@@ -125,7 +130,7 @@ def tex_number(x, decimal: bool = False, digits: int = 4) -> str:
     """Zahl als LaTeX; echte Brüche als \\frac."""
     if isinstance(x, float):
         return f"{x:.{digits}f}".rstrip("0").rstrip(".")
-    if decimal or x.denominator == 1:
+    if decimal or x.denominator == 1 or _ist_naeherung(x):
         return fmt(x, decimal, digits).replace(MINUS, "-")
     sign = "-" if x < 0 else ""
     return f"{sign}\\frac{{{abs(x.numerator)}}}{{{x.denominator}}}"
