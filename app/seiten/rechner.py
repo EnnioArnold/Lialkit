@@ -161,6 +161,11 @@ class RechnerSeite(QWidget):
         left.addStretch(1)
 
         Q.output_card(self, right)
+        self.wolfram = Q.WolframPanel(
+            self._wolfram_run,
+            "Rechnet die wesentlichen Grössen dieser Rechnung bei Wolfram|Alpha nach "
+            "und vergleicht Zahl für Zahl.")
+        Q.add_wolfram_tab(self, self.wolfram)
         self.set_op(rechnungen[0].name)
 
     # -- Auswahl und Eingabe ------------------------------------------------
@@ -202,11 +207,14 @@ class RechnerSeite(QWidget):
             self.edits[f.key] = ed
         self.lbl_note.setText(self.op.hinweis)
         self.lbl_err.setText("")
-        self.decimal = self.op.dezimal
+        self.decimal = self.op.dezimal or Q.einstellung("dezimal", False, bool)
         self.seg_fmt.set_value(int(self.decimal))
         self.view._placeholder("Noch nichts gerechnet — »Rechnen« drücken.")
-        self.plot.show_message("Die Zeichnung erscheint nach »Rechnen«."
-                               if self.op.zeichne else "Zu dieser Rechnung gibt es keine Zeichnung.")
+        self.plot.show_message("Die Zeichnung erscheint nach »Rechnen«.")
+        from .pruefung import PRUEFUNGEN
+        self.wolfram_tab = self.op.name in PRUEFUNGEN
+        self.wolfram.invalidate()
+        Q.update_tabs(self, self.op.zeichne is not None, self.op.anim is not None)
         Q.show_view(self, 0)
         self.anim.refresh()
 
@@ -232,10 +240,13 @@ class RechnerSeite(QWidget):
             Q.show_view(self, 0)
             return
         self.lbl_err.setText("")
+        self.wolfram.invalidate()
         self.view.show_result(res, self.decimal)
         Q.show_view(self, 0)
         Q.funken_bei(self.btn)
-        self.draw(show=False)
+        Q.auto_draw(self)
+        if Q.einstellung("anim_auto", False, bool) and 2 in self.tabs:
+            self.anim.render()
 
     def draw(self, show: bool = True):
         if self.op.zeichne is None:
@@ -259,6 +270,13 @@ class RechnerSeite(QWidget):
         if show:
             Q.show_view(self, 1)
 
+    # -- Wolfram ----------------------------------------------------------------
+
+    def _wolfram_run(self, appid: str):
+        from .pruefung import PRUEFUNGEN, lauf
+        checks = PRUEFUNGEN[self.op.name](self.values())
+        return lambda: lauf(appid, checks)
+
     # -- Animation --------------------------------------------------------------
 
     def anim_key(self):
@@ -274,3 +292,4 @@ class RechnerSeite(QWidget):
         self.view._placeholder("Nach dem Themawechsel neu rechnen.")
         self.plot.restyle()
         self.anim.restyle()
+        self.wolfram.restyle()
