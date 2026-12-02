@@ -387,7 +387,7 @@ def _job_projektion(w, q):
         p = A.scaled(b.dot(A) / A.dot(A))          # Projektion von b auf die Gerade durch a
         note = "p = (" + ", ".join(fmt(x) for x in p.values) + ")"
         return _job("anim", "job_from_vectors", "vec_proj", [b.values, A.values, p.values],
-                    ["b", "a", "p"], note, quality=q)
+                    ["u", "v", "p"], "u = b, v = a, " + note, quality=q)
     if not isinstance(A, Matrix) or A.shape != (3, 2):
         return "Animiert wird die Projektion auf eine Gerade (a) oder eine Ebene im R³ (A ist 3×2)."
     return _job("anim_sw79", "job_projektion_ebene", A, vektor(w["b"]), quality=q)

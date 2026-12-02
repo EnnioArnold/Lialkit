@@ -150,7 +150,8 @@ def build_scenes():
             self.wait(0.6)
             if wuerfel:
                 d = float(np.linalg.det(A))
-                self.erklaere(f"Das Volumen des Würfels wächst von 1 auf |det A| = {abs(d):.4g}.")
+                self.erklaere(f"Das Volumen des Würfels wird von 1 zu |det A| = {abs(d):.4g}." if abs(d) > 1e-9
+                              else "det A = 0: der Würfel fällt auf eine Ebene, Gerade oder einen Punkt zusammen.")
             else:
                 self.erklaere("Jeder Punkt x wird zu A·x, alle Bilder stehen in Q = A·P.")
             self.turn(4.0)
