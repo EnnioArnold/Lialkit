@@ -534,7 +534,7 @@ def _build_scenes():
             self.reason = None
             if self.job.title:                  # Rahmen-Titel oben links
                 titel = Text(self.job.title, font_size=28, color=self.theme.text)
-                self.add(titel.to_corner(UP + LEFT, buff=0.5))
+                self.add(titel.to_corner(UP + mod.LEFT, buff=0.5))
 
         def board(self, index: int) -> "MatrixBoard":
             return MatrixBoard(self.job.frames[index], self.theme,

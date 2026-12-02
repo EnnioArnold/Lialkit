@@ -109,7 +109,10 @@ def test_render_alle_neuen_szenen():
         print("übersprungen:", why)
         return
     with tempfile.TemporaryDirectory() as tmp:
-        for key, job in alle_jobs().items():
+        titel = anim._demo_job("full")                     # Matrixszene mit Rahmen-Titel
+        titel.title, titel.fmt = "LR-Zerlegung", "mp4"
+        jobs = {**alle_jobs(), "full_titel": titel}
+        for key, job in jobs.items():
             video = anim.render(job, out_dir=Path(tmp) / key)
             assert Path(video).exists() and Path(video).stat().st_size > 10_000, key
 
