@@ -202,8 +202,8 @@ def plot_diagonalisierung(A=((2, 1), (6, 1)), titel: str = "", groesse: float = 
               (np.eye(2), "V⁻¹: Eigenkoordinaten", ("e₁", "e₂")),
               (L, "Λ: Streckung um λ₁, λ₂", ("λ₁e₁", "λ₂e₂")),
               (V @ L, "V: zurück, = A·Gitter", ("λ₁x₁", "λ₂x₂"))]
-    fig, axes = plt.subplots(1, 4, figsize=(groesse * 4, groesse))
-    for ax, (T, kopf, namen) in zip(axes, stufen):
+    fig, axes = plt.subplots(2, 2, figsize=(groesse * 2.1, groesse * 2.2))
+    for ax, (T, kopf, namen) in zip(axes.flat, stufen):
         _style_2d(ax, kopf)
         for li in gitter(T):
             ax.plot(li[0], li[1], color=GREY, lw=0.8, alpha=0.7, zorder=1)
@@ -213,5 +213,5 @@ def plot_diagonalisierung(A=((2, 1), (6, 1)), titel: str = "", groesse: float = 
         ax.set_xlim(-m, m)
         ax.set_ylim(-m, m)
     fig.suptitle(titel or "A = VΛV⁻¹ (Folie 12)", x=0.01, ha="left", fontsize=12)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
     return _finish(fig)
