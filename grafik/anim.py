@@ -1117,6 +1117,33 @@ def _build_eigen_scenes():
 
 
 
+# --------------------------------------------------------------------------
+# Neue Szenen (didaktischer 3Blue1Brown-Stil), je Thema eine Datei anim_<thema>.py
+# --------------------------------------------------------------------------
+
+#: Ungefähre Zahl der Teilanimationen je Szene, für den Fortschrittsbalken.
+_ERWARTET: dict[str, int] = {}
+
+
+def _neue_szenen(modul: str, erwartet: dict[str, int], **szenen: str) -> None:
+    """Meldet die Szenen aus anim_<modul>.py an (Klassenname je Schlüssel).
+    Die Datei muss `build_scenes()` liefern; gebaut wird erst im Kindprozess."""
+    name = f"_build_{modul}_scenes"
+
+    def baue():
+        return importlib.import_module(f".anim_{modul}", __package__).build_scenes()
+
+    globals()[name] = baue
+    for key, cls in szenen.items():
+        SCENE_NAMES[key] = cls
+        _BUILDERS[key] = name
+    _ERWARTET.update(erwartet)
+
+
+_neue_szenen("linkomb", {"linkomb": 12, "linkomb_3d": 12},
+             linkomb="LinKombScene", linkomb_3d="LinKomb3DScene")
+
+
 def _package() -> tuple[str, str]:
     """(Name des Pakets, Ordner, der es enthält) — damit der Kindprozess es importieren kann."""
     here = Path(__file__).resolve().parent.parent
@@ -1181,9 +1208,10 @@ def render(job: AnimationJob, *, progress: Callable[[int, str], None] | None = N
     # zurückspringt, zählen wir die abgeschlossenen Animationen mit.
     # Die Vektorszenen haben keine Bilderfolge; dort ist die Zahl der
     # Teilanimationen ungefähr fest.
-    expected = (9 if job.scene.startswith("vec_") else 4 if job.scene == "abbild"
-                else 8 if job.scene == "diag"
-                else max(1, len(job.frames) * 3))
+    expected = _ERWARTET.get(job.scene) or (
+        9 if job.scene.startswith("vec_") else 4 if job.scene == "abbild"
+        else 8 if job.scene == "diag"
+        else max(1, len(job.frames) * 3))
     log: list[str] = []
     done = last = 0
     timed_out = threading.Event()
