@@ -88,7 +88,8 @@ def build():
     Text = _swiss_text(mod.Text)
     import numpy as np
 
-    VectorScene = _build_vector_scenes()["vec_proj"].__bases__[0]
+    from .anim_kern import bauen
+    VectorScene = bauen()[1]            # Raum: VectorScene mit Erklärung unten und Zoom
 
     class DrehzentrumScene(Scene):
         """Der Körper wandert mit dem Zentrum in den Ursprung, wird abgebildet und zurückgeschoben."""
@@ -159,27 +160,38 @@ def build():
 
         def construct(self):
             a1, a2, b, p = self.vecs[:4]
-            self.open_view(extra=[a1 + a2])
+            self.open_view(extra=[a1 + a2, b, p], zoom=1.15)
             # manimgx: bei θ = −52° steht das Bild schief am Rand; −125° zeigt z nach oben, mittig.
             self.set_camera_orientation(phi=68 * DEGREES, theta=-125 * DEGREES)
-            self.caption("Projektion von b auf C(A)", self.job.vector_note or "e = b − p steht senkrecht auf a₁ und a₂")
-            s = max(1.0, np.abs(p).max() / max(np.linalg.norm(a1), np.linalg.norm(a2)))
-            ebene = Polygon(*[self.point(k) for k in (-0.3 * s * (a1 + a2), s * 1.3 * a1 - 0.3 * s * a2,
-                                                       s * 1.3 * (a1 + a2), s * 1.3 * a2 - 0.3 * s * a1)],
+            self.kopf("Projektion von b auf C(A)", self.job.vector_note or "e = b − p steht senkrecht auf a₁ und a₂")
+            x1, x2 = np.linalg.lstsq(np.column_stack([a1, a2]), p, rcond=None)[0]
+            # Fläche: aufgeweitete Hülle von 0, a₁, a₂ und p (Koeffizienten bezüglich a₁, a₂)
+            pk = np.array([(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (x1, x2)])
+            m = pk.mean(axis=0)
+            pk = m + 1.25 * (pk - m)
+            pk = pk[np.argsort(np.arctan2(pk[:, 1] - m[1], pk[:, 0] - m[0]))]
+            ebene = Polygon(*[self.point(c1 * a1 + c2 * a2) for c1, c2 in pk],
                             color=self.theme.accent, fill_opacity=0.18, stroke_width=1)
-            self.play(FadeIn(ebene), run_time=0.8)
+            self.erklaere("Der Spaltenraum C(A): alle Linearkombinationen von a₁ und a₂.")
+            self.play(FadeIn(ebene), run_time=1.0)
             farben = [self.theme.muted, self.theme.muted, self.theme.accent, self.theme.text]
             for v, name, farbe in zip((a1, a2, b), self.names, farben):
+                if name == "b":
+                    self.erklaere("b liegt nicht in der Ebene: Ax = b hat keine Lösung.")
                 pfeil, tag = self.arrow(v, farbe), self.tag(name, v, farbe)
                 self.pin(tag)
-                self.play(Create(pfeil), FadeIn(tag), run_time=0.6)
+                self.play(Create(pfeil), FadeIn(tag), run_time=0.8)
+                if name == "b":
+                    self.wait(0.6)
             lot = DashedLine(self.point(b), self.point(p), color=self.theme.muted, stroke_width=3)
-            self.play(Create(lot), run_time=0.9)
+            self.erklaere("Das Lot e = b − p fällt senkrecht auf die Ebene.")
+            self.play(Create(lot), run_time=1.2)
             tag_e = self.tag("e", (b + p) / 2 / 1.12, self.theme.muted)
             pfeil_p, tag_p = self.arrow(p, self.theme.text), self.tag("p", p, self.theme.text)
             self.pin(tag_e)
             self.pin(tag_p)
-            self.play(Create(pfeil_p), FadeIn(tag_p), FadeIn(tag_e), run_time=0.9)
+            self.erklaere("Der Fusspunkt p = Ax̂ ist die beste Näherung an b in C(A).")
+            self.play(Create(pfeil_p), FadeIn(tag_p), FadeIn(tag_e), run_time=1.2)
             self.turn(5.0)
 
     class RegressionsebeneScene(ThreeDScene):
@@ -215,16 +227,29 @@ def build():
                                font_size=22, color=th.muted))
             kopf.arrange(DOWN, buff=0.18, aligned_edge=LEFT).to_corner(UP + LEFT, buff=0.5)
             self.add_fixed_in_frame_mobjects(kopf)
+            zeile = [None]
+
+            def erklaere(text):
+                neu = Text(text, font_size=25, color=th.text).to_edge(DOWN, buff=0.4)
+                self.add_fixed_in_frame_mobjects(neu)
+                if zeile[0] is not None:
+                    self.remove(zeile[0])
+                self.play(FadeIn(neu), run_time=0.6)
+                zeile[0] = neu
+
+            erklaere("Jede Beobachtung ist ein Punkt (x₁, x₂, y) im Raum.")
             self.play(FadeIn(axes), run_time=0.8)
             punkte = VGroup(*[Dot3D(axes.c2p(*q), color=th.accent, radius=0.07) for q in P])
-            self.play(FadeIn(punkte), run_time=0.8)
+            self.play(FadeIn(punkte), run_time=1.0)
+            erklaere("Die Regressionsebene ŷ = b₀ + b₁x₁ + b₂x₂ liegt möglichst nah an allen Punkten.")
             ebene = Polygon(*[axes.c2p(x, y, b0 + b1 * x + b2 * y) for x, y in ecken],
                             color=th.accent, fill_opacity=0.2, stroke_width=1)
             self.play(FadeIn(ebene), run_time=1.0)
             striche = VGroup(*[DashedLine(axes.c2p(q[0], q[1], q[2]), axes.c2p(q[0], q[1], yh),
                                           color=th.muted, stroke_width=3)
                                for q, yh in zip(P, yhat)])
-            self.play(Create(striche), run_time=1.0)
+            erklaere("Die Residuen (gestrichelt) stehen senkrecht: ihre Quadratsumme wird minimal.")
+            self.play(Create(striche), run_time=1.4)
             self.begin_ambient_camera_rotation(rate=0.2)
             self.wait(5.0)
             self.stop_ambient_camera_rotation()
