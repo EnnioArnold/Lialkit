@@ -51,6 +51,107 @@ def _job(modul: str, name: str, *args, quality: str):
     return getattr(importlib.import_module(f"lialkit.grafik.{modul}"), name)(*args, quality=quality)
 
 
+# --------------------------------------------------------------------------
+# Animationsaufträge (je Rechnung ein kurzer Helfer; Text = keine Animation möglich)
+# --------------------------------------------------------------------------
+
+_QUADRAT = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
+
+
+def _job_abbildung_quadratisch(A: Matrix, q: str, note: str = ""):
+    """2×2: Gitter und Einheitsquadrat (Szene abbild); 3×3: Einheitswürfel (abbild_3d)."""
+    if A.shape == (2, 2):
+        return _job("anim", "job_from_abbildung", A.rows, _QUADRAT, note, quality=q)
+    if A.shape == (3, 3):
+        return _job("anim_raum", "job_abbildung_3d", A, None, note, quality=q)
+    return "Animiert werden 2×2- und 3×3-Matrizen (Ebene und Raum)."
+
+
+def _job_linearkombination(w, q):
+    vs, ks = vektoren(w["v"]), zahlen(w["k"])
+    namen = w["namen"].split() or [f"v_{i + 1}" for i in range(len(vs))]
+    if len(vs) != len(ks) or len(namen) != len(vs) or len({len(v) for v in vs}) != 1:
+        return "Zu jedem Vektor gehören ein Koeffizient und ein Name; alle Vektoren gleich lang."
+    if len(vs[0]) not in (2, 3):
+        return "Animiert werden Vektoren der Ebene (2 Einträge) und des Raums (3 Einträge)."
+    note = "w = " + " + ".join(f"{fmt(k)}·{n}" for k, n in zip(ks, namen))
+    return _job("anim_linkomb", "job_from_linearkombination", [v.values for v in vs], ks, namen,
+                note, quality=q)
+
+
+def _job_kreuz(w, q):
+    a, b = vektor(w["a"]), vektor(w["b"])
+    if len(a) != 3 or len(b) != 3:
+        return "Das Vektorprodukt gibt es nur im Raum (drei Einträge)."
+    c = a.cross(b)
+    note = "a × b = (" + ", ".join(fmt(x) for x in c.values) + ")"
+    return _job("anim", "job_from_vectors", "vec_cross", [a.values, b.values, c.values],
+                ["a", "b", "a × b"], note, quality=q)
+
+
+def _job_gerade_ebene(w, q):
+    vs = [vektor(w[k]) for k in ("gp", "gu", "ep", "eu", "ev")]
+    if any(len(v) != 3 for v in vs):
+        return "Gerade und Ebene brauchen Vektoren mit drei Einträgen."
+    return _job("anim_raum", "job_gerade_ebene", *[v.values for v in vs], quality=q)
+
+
+def _job_dyade(w, q):
+    a, b = vektor(w["a"]), vektor(w["b"])
+    if len(a) != len(b) or len(a) not in (2, 3):
+        return "Animiert wird abᵀ für Vektoren der Ebene oder des Raums (gleich lang)."
+    M = Matrix([[x * y for y in b.values] for x in a.values])
+    return _job_abbildung_quadratisch(M, q, "A = a bᵀ: alle Bilder liegen auf der Geraden durch a")
+
+
+def _job_abbildung_3d(w, q):
+    A = matrix(w["A"])
+    if A.shape != (3, 3):
+        return "Dafür braucht es eine 3×3-Matrix."
+    P = _optional(w["P"], matrix)
+    return _job("anim_raum", "job_abbildung_3d", A, P, "x ↦ A·x im Raum", quality=q)
+
+
+def _job_orthogonal(w, q):
+    return _job_abbildung_quadratisch(matrix(w["A"]), q, "orthogonal: Längen und Winkel bleiben")
+
+
+def _job_drehachse(w, q):
+    return _job("anim_raum", "job_drehachse", vektor(w["r"]), float(parse_number(w["phi"])),
+                vektor(w["p"]), quality=q)
+
+
+def _job_spiegel(w, q):
+    xs, r = vektoren(w["x"]), vektor(w["r"])
+    if len(r) != 2 or any(len(x) != 2 for x in xs):
+        return "Animiert wird in der Ebene: Richtung und Vektoren mit zwei Einträgen."
+    return _job("anim_spiegel", "job_spiegel", r, xs, _ja(w, "refl"), quality=q)
+
+
+def _job_posdef(w, q):
+    A = matrix(w["A"])
+    if A.shape != (2, 2):
+        return "Animiert wird eine symmetrische 2×2-Matrix (bei 3×3 zeigt »Zeichnen« die Fläche)."
+    return _job("anim_posdef", "job_posdef", A, quality=q)
+
+
+def _job_potenz(w, q):
+    A = matrix(w["A"])
+    if A.shape != (2, 2):
+        return "Animiert wird eine 2×2-Matrix mit Startvektor u₀."
+    u0 = _optional(w["u0"], vektor) or Vector([1, 0])
+    return _job("anim_potenz", "job_potenz", A, u0, _ganz(w["k"], "k"),
+                f"A = ({'; '.join(' '.join(fmt(c) for c in r) for r in A.rows)}),  k = {w['k']}",
+                quality=q)
+
+
+def _job_spektral(w, q):
+    A = matrix(w["A"])
+    if A.shape != (2, 2):
+        return "Animiert wird eine symmetrische 2×2-Matrix (A = QΛQᵀ als Gitterbewegung)."
+    return _job("anim", "job_from_diagonalisierung", A, quality=q)
+
+
 # ==========================================================================
 # SW 1–2: Gauss im Raum
 # ==========================================================================
@@ -148,23 +249,23 @@ VEKTOREN_RAUM = [
         [Feld("v", "Vektoren", "(4,1) (1,2) (-1,3)", hilfe="Eigene Vektoren als (x,y) oder (x,y,z)."),
          Feld("k", "Koeffizienten λᵢ", "3 -2 1"),
          Feld("namen", "Namen", "a b c")],
-        _linearkombination, zeichne=_plot_linearkombination,
+        _linearkombination, zeichne=_plot_linearkombination, anim=_job_linearkombination,
         hinweis="SW 1, Folie 17 · SW 6 Notiz: eigene Vektoren, z. B. (1,0,0) (0,1,0) mit 3 2."),
     Rechnung(
         "Vektorprodukt im Raum",
         [Feld("a", "a", "2 -3 6"), Feld("b", "b", "-1 4 8")],
-        _kreuz, zeichne=_plot_kreuz, hinweis="SW 1, Aufgabe 5."),
+        _kreuz, zeichne=_plot_kreuz, anim=_job_kreuz, hinweis="SW 1, Aufgabe 5."),
     Rechnung(
         "Gerade schneidet Ebene",
         [Feld("gp", "g: Stützvektor p", "1 1 7"), Feld("gu", "g: Richtung u", "2 3 4"),
          Feld("ep", "E: Stützvektor p", "1 2 4"), Feld("eu", "E: Spannvektor u", "1 0 1"),
          Feld("ev", "E: Spannvektor v", "0 1 -2")],
-        _gerade_ebene, zeichne=_plot_gerade_ebene,
+        _gerade_ebene, zeichne=_plot_gerade_ebene, anim=_job_gerade_ebene,
         hinweis="SW 1, Folie 21 / Aufgabe 4: g: r = p + λu, E: r = p + λu + µv."),
     Rechnung(
         "Dyadisches Produkt",
         [Feld("a", "a", "1 2 3"), Feld("b", "b", "4 5 6")],
-        _dyadisch, hinweis="SW 7: aᵀb ist eine Zahl, abᵀ eine Matrix vom Rang 1."),
+        _dyadisch, anim=_job_dyade, hinweis="SW 7: aᵀb ist eine Zahl, abᵀ eine Matrix vom Rang 1."),
 ]
 
 
@@ -237,18 +338,18 @@ ABBILDUNGEN_RAUM = [
         [Feld("A", "A (3×3)", "1 1 0; 0 1 0; 0 0 2"),
          Feld("P", "Punkte P (optional, spaltenweise)", "",
               hilfe="Leer: Einheitswürfel. Sonst drei Zeilen x; y; z, z. B. 0 1 1 0; 0 0 1 1; 0 0 0 1")],
-        _abbildung_3d, zeichne=_plot_abbildung_3d,
+        _abbildung_3d, zeichne=_plot_abbildung_3d, anim=_job_abbildung_3d,
         hinweis="SW 6 Notiz: Q = A·P im Raum; e₁, e₂, e₃ gehen in die Spalten von A über."),
     Rechnung(
         "Orthogonal prüfen",
         [Feld("A", "A", "0 -1 0; 1 0 0; 0 0 1"),
          Feld("zeilen", "Zeilen statt Spalten prüfen", "1", art="bool")],
-        _orthogonal, hinweis="SW 7: A ist orthogonal, wenn AᵀA = I (Spalten) bzw. AAᵀ = I (Zeilen)."),
+        _orthogonal, anim=_job_orthogonal, hinweis="SW 7: A ist orthogonal, wenn AᵀA = I (Spalten) bzw. AAᵀ = I (Zeilen)."),
     Rechnung(
         "Drehung um Achse",
         [Feld("r", "Richtung r", "1 1 1"), Feld("phi", "Winkel φ in Grad", "120"),
          Feld("p", "Punkt p auf der Achse", "0 0 0")],
-        _drehung_achse,
+        _drehung_achse, anim=_job_drehachse,
         zeichne=lambda w: plots_raum.plot_homogen_3d(_drehung_achse_M(w)),
         hinweis="SW 7, Aufgabe 9 (optional): Drehung um die Raumdiagonale um 120° vertauscht die Achsen.",
         dezimal=False),
@@ -281,9 +382,14 @@ def _plot_projektion(w):
 
 
 def _job_projektion(w, q):
-    A = _mat_oder_vektor(w["A"])
+    A, b = _mat_oder_vektor(w["A"]), vektor(w["b"])
+    if isinstance(A, Vector) and len(A) == len(b) and len(A) in (2, 3) and not A.is_zero():
+        p = A.scaled(b.dot(A) / A.dot(A))          # Projektion von b auf die Gerade durch a
+        note = "p = (" + ", ".join(fmt(x) for x in p.values) + ")"
+        return _job("anim", "job_from_vectors", "vec_proj", [b.values, A.values, p.values],
+                    ["b", "a", "p"], note, quality=q)
     if not isinstance(A, Matrix) or A.shape != (3, 2):
-        return "Animiert wird die Projektion auf eine Ebene im R³ (A ist 3×2)."
+        return "Animiert wird die Projektion auf eine Gerade (a) oder eine Ebene im R³ (A ist 3×2)."
     return _job("anim_sw79", "job_projektion_ebene", A, vektor(w["b"]), quality=q)
 
 
@@ -436,14 +542,14 @@ EIGEN = [
         "Spektralzerlegung",
         [Feld("A", "A (symmetrisch)", "1 3; 3 1"),
          Feld("ab", "absteigend sortieren (λ₁ ≥ λ₂)", "1", art="bool")],
-        _spektral,
+        _spektral, anim=_job_spektral,
         zeichne=lambda w: plots_eigen.plot_spektralzerlegung(matrix(w["A"]), absteigend=_ja(w, "ab")),
         hinweis="SW 10: A = QΛQᵀ = Σ λᵢ qᵢqᵢᵀ, nur für symmetrische A."),
     Rechnung(
         "Projektion und Reflexion",
         [Feld("x", "Vektoren x", "(1,3)"), Feld("r", "Richtung der Geraden", "1 1"),
          Feld("refl", "Reflexion R = 2P − I zeigen", "1", art="bool")],
-        _projektion_reflexion, zeichne=_plot_proj_refl,
+        _projektion_reflexion, zeichne=_plot_proj_refl, anim=_job_spiegel,
         hinweis="SW 10, Aufgaben 1 und 5: Standard ist die Gerade x₂ = x₁."),
 ]
 
@@ -495,7 +601,7 @@ DIAGONALISIERUNG = [
         "Positiv definit",
         [Feld("A", "A (symmetrisch)", "1 -2; -2 6")],
         lambda w, d: diag.positiv_definit(matrix(w["A"]), decimal=d),
-        zeichne=_plot_pd,
+        zeichne=_plot_pd, anim=_job_posdef,
         hinweis="SW 11: xᵀAx > 0 für alle x ≠ 0 ⇔ alle Eigenwerte > 0 ⇔ alle oberen linken "
                 "Determinanten > 0."),
     Rechnung(
@@ -515,7 +621,7 @@ DIAGONALISIERUNG = [
         "Potenzen",
         [Feld("A", "A", "1 2; 1 0"), Feld("k", "k", "5"), Feld("u0", "u₀ (optional)", "1 0")],
         lambda w, d: diag.potenz(matrix(w["A"]), _ganz(w["k"], "k"), _optional(w["u0"], vektor), decimal=d),
-        zeichne=_plot_potenz,
+        zeichne=_plot_potenz, anim=_job_potenz,
         hinweis="SW 11, Folien 21–25: Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀."),
     Rechnung(
         "Markov (PageRank)",
