@@ -532,6 +532,9 @@ def _build_scenes():
             self.font_size = int(min(34, self.cell_w * 22))
             self.caption = None
             self.reason = None
+            if self.job.title:                  # Rahmen-Titel oben links
+                titel = Text(self.job.title, font_size=28, color=self.theme.text)
+                self.add(titel.to_corner(UP + LEFT, buff=0.5))
 
         def board(self, index: int) -> "MatrixBoard":
             return MatrixBoard(self.job.frames[index], self.theme,
@@ -562,7 +565,7 @@ def _build_scenes():
             self.caption = new_cap
             self.reason = new_reason
 
-        def transition(self, board, index: int, *, run_time: float = 0.95):
+        def transition(self, board, index: int, *, run_time: float = 1.4):
             """Übergang von Zustand index zu index+1 auf demselben Board."""
             target = self.board(index + 1).move_to(board.get_center())
             kind = self.job.kinds[index]
@@ -614,7 +617,7 @@ def _build_scenes():
                               animate=False)
             self.wait(0.6)
             if self.job.changed:
-                self.transition(board, 0, run_time=1.15)
+                self.transition(board, 0, run_time=1.6)
             self.wait(0.9)
 
     class FullScene(GaussScene):
@@ -641,7 +644,7 @@ def _build_scenes():
                 self.show_caption(board, self.job.captions[index + 1],
                                   self.job.reasons[index + 1])
                 self.transition(board, index)
-                self.wait(0.15)
+                self.wait(0.7)
 
             if self.job.solution:
                 self.wait(0.3)
