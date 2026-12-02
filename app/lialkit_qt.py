@@ -4211,9 +4211,24 @@ class RegressionPage(QWidget):
     def anim_key(self):
         return (self.op, self.pts_edit.text(), self.multi_edit.text())
 
-    def build_job(self, _scene: str, _quality: str):
-        return ("Für die Regression gibt es noch keine Animation — "
-                "»Zeichnen« zeigt Gerade, Fehler und Spaltenraum.")
+    def build_job(self, _scene: str, quality: str):
+        """Gerade mit Fehlerquadraten; bei drei Punkten die Projektion auf C(A); multiple: Ebene."""
+        if self.op == "multi":
+            X, y = parse_multi_data(self.multi_edit.text())
+            if len(X[0]) != 2:
+                return "Die Regressionsebene gibt es bei genau zwei Einflussgrössen."
+            from lialkit.grafik.anim_sw79 import job_regressionsebene
+            return job_regressionsebene(X, y, quality=quality)
+        pts = parse_data_points(self.pts_edit.text())
+        if self.op == "proj":
+            if len(pts) != 3:
+                return ("Die Projektion auf C(A) wird bei genau drei Datenpunkten gezeigt "
+                        "(b liegt dann im R³).")
+            from lialkit.grafik.anim_sw79 import job_projektion_ebene
+            return job_projektion_ebene([[1, t] for t, _ in pts], [b for _, b in pts],
+                                        quality=quality)
+        from lialkit.grafik.anim_regression import job_regression
+        return job_regression(pts, quality=quality)
 
     def draw(self):
         from lialkit.grafik.plots_projektion import plot_regression

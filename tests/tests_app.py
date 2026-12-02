@@ -240,7 +240,9 @@ def test_week7_8():
         r.set_op("Projektionsmatrix")
         r.compute()
         assert r.result().P.rows[0][0] == Fraction(5, 6)
-        assert isinstance(r.build_job("full", "Schnell"), str)
+        assert r.build_job("full", "low").scene == "proj_ebene"      # drei Punkte: Projektion auf C(A)
+        r.set_op("Regressionsgerade")
+        assert r.build_job("full", "low").scene == "regr_gerade"
         r.pts_edit.setText("(1,2) (1,5)")                    # gleiche t: keine eindeutige Lösung
         r.compute()
         assert r.lbl_err.text()
