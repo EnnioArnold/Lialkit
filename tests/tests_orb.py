@@ -9,6 +9,6 @@ import orb
 
 orb.demo()
 f, speed, o = orb.resolve("composing", 64)
-assert speed == 2.34 and o["lanes"] == round(5 * 0.5 + 0.5) + 1 - 1 + 0 or o["lanes"] == 3
+assert speed == 2.34 and o["lanes"] == 3   # round(2.5) wie JS Math.round
 assert o["ghostN"] == 38 and o["segs"] == 44 and o["bandMul"] == 3.9
 print("tests_orb: alle ok")
