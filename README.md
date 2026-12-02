@@ -45,8 +45,10 @@ rechnen/    Rechenkern: core, render, solving, factor, inverse, determinant, vec
 grafik/     Zeichnungen: plots, plots_3d (SW1–6), plots_abbildung (SW5/6),
             plots_projektion (SW7–9), plots_raum (Blätter SW7–9), plots_eigen (SW10),
             plots_diagonalisierung (SW11), plots_svd (SW12)
-            Animationen: anim (Einstieg, render), anim_3d (SW1–6), anim_sw79 (SW7–9),
-            anim_eigen (SW10), anim_diagonalisierung (SW11), anim_svd (SW12);
+            Animationen: anim (Einstieg, render), anim_kern (gemeinsame Grundlage), anim_3d (SW1–6),
+            anim_linkomb, anim_raum (Abbildung 3×3, Drehung um Achse, Gerade und Ebene),
+            anim_sw79 (SW7–9), anim_regression (SW8), anim_eigen, anim_spiegel (SW10),
+            anim_diagonalisierung, anim_posdef, anim_potenz (SW11), anim_svd (SW12);
             particles (Partikel für Funken und Staub)
 aufgaben/   Übungsaufgaben (exercises) und Vorlage zum Selbstprüfen (uebung)
 design.py   Farben, Radien, Schriften (eine Stelle für App, Zeichnungen, Animationen)
@@ -74,6 +76,11 @@ lk.plot_abbildung_3d(A)                 # Einheitswürfel und sein Bild unter A 
 Manim-Szenen (`grafik/anim_3d.py`, gerendert mit `anim.render`):
 `job_from_gauss_ebenen(A|b)` (Szene `gauss_ebenen`) und `job_from_determinante(A)`
 (Szene `det_volumen`, Einheitswürfel → Spat).
+
+Weitere Szenen im Stil von 3Blue1Brown (Gitter geht mit, Basisvektoren, Erklärzeile unten):
+`linkomb`/`linkomb_3d` (Linearkombination und Spanne), `abbild_3d`, `drehachse`, `gerade_ebene`,
+`posdef` (Q(x) = xᵀAx über dem Winkel), `regr_gerade` (Fehlerquadrate), `spiegel` (P und R),
+`potenz` (uₖ = Aᵏu₀); je ein `job_*`-Helfer in der zugehörigen Datei, Test `tests/tests_anim_neu.py`.
 
 Notation wie auf Folien und in den Notizen: Gerade r = p + λu (`Line.u` = `Line.d`),
 Spat als Determinante der Spalten a, b, c, Eliminationsmatrizen E21, E31, E32 im

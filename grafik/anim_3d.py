@@ -85,7 +85,8 @@ def build_scenes():
     mod = importlib.import_module(engine())
     FadeIn, Create, Transform, Polygon, VGroup = (
         getattr(mod, n) for n in "FadeIn Create Transform Polygon VGroup".split())
-    VectorScene = _build_vector_scenes()["vec_dot"].__mro__[1]
+    from .anim_kern import bauen
+    VectorScene = bauen()[1]            # Raum: VectorScene mit Erklärzeile unten
     farben = ["#5b8fc4", "#8a72c8", "#3fa58a"]       # wie plots_3d.EBENEN_FARBEN
 
     class GaussEbenenScene(VectorScene):
@@ -94,8 +95,9 @@ def build_scenes():
         def construct(self):
             job = self.job
             lo, hi = self.vecs[0][0] / _RAND, self.vecs[1][0] / _RAND
-            self.open_view()
-            self.caption("Gauss: jede Gleichung ist eine Ebene", job.vector_note.split(" · ")[0])
+            self.open_view(zoom=0.95)
+            self.kopf("Gauss: jede Gleichung ist eine Ebene", job.vector_note.split(" · ")[0])
+            self.erklaere("Jede Zeile von (A | b) ist eine Ebene ax + by + cz = d.")
             for i, zeile in enumerate(job.matrix):
                 n, d = zeile[:3], zeile[3]
                 ecken = _ebene_im_wuerfel(n, d, lo, hi) if any(n) else []
@@ -105,6 +107,8 @@ def build_scenes():
                                 fill_opacity=0.25, stroke_width=1.5)
                 self.play(FadeIn(ebene), run_time=0.9)
             labels = job.vector_labels[2:]
+            self.erklaere("Die Lösungen des Systems liegen in allen drei Ebenen zugleich." if labels
+                          else "Die drei Ebenen haben keinen gemeinsamen Punkt.")
             if labels == ["S"]:
                 S = self.vecs[2]
                 punkt = mod.Dot(self.point(S), color=self.theme.text, radius=0.09)
@@ -135,14 +139,17 @@ def build_scenes():
         def construct(self):
             a, b, c = self.vecs[:3]
             M = np.column_stack([a, b, c])
-            self.open_view(extra=[a + b, a + c, b + c, a + b + c, np.ones(3)])
-            self.caption("Determinante als Volumen", self.job.vector_note)
+            self.open_view(extra=[a + b, a + c, b + c, a + b + c, np.ones(3)], zoom=1.0)
+            self.kopf("Determinante als Volumen", self.job.vector_note)
+            self.erklaere("Der Einheitswürfel hat das Volumen 1.")
             wuerfel = self.koerper(np.eye(3), self.theme.muted, 0.06)
-            self.play(FadeIn(wuerfel), run_time=0.8)
-            self.wait(0.4)
+            self.play(FadeIn(wuerfel), run_time=1.0)
+            self.wait(0.6)
+            self.erklaere("Die Spalten a, b, c von A sind die Bilder von e₁, e₂, e₃.")
             self.show_vectors(3)
+            self.erklaere("A formt den Würfel zum Spat; sein Volumen ist |det A|.")
             spat = self.koerper(M, self.theme.accent, 0.1)
-            self.play(Transform(wuerfel, spat), run_time=2.4)
+            self.play(Transform(wuerfel, spat), run_time=2.8)
             self.turn(5.0)
 
     return {"gauss_ebenen": GaussEbenenScene, "det_volumen": DetVolumenScene}

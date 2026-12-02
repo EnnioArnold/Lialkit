@@ -532,6 +532,9 @@ def _build_scenes():
             self.font_size = int(min(34, self.cell_w * 22))
             self.caption = None
             self.reason = None
+            if self.job.title:                  # Rahmen-Titel oben links
+                titel = Text(self.job.title, font_size=28, color=self.theme.text)
+                self.add(titel.to_corner(UP + mod.LEFT, buff=0.5))
 
         def board(self, index: int) -> "MatrixBoard":
             return MatrixBoard(self.job.frames[index], self.theme,
@@ -562,7 +565,7 @@ def _build_scenes():
             self.caption = new_cap
             self.reason = new_reason
 
-        def transition(self, board, index: int, *, run_time: float = 0.95):
+        def transition(self, board, index: int, *, run_time: float = 1.4):
             """Übergang von Zustand index zu index+1 auf demselben Board."""
             target = self.board(index + 1).move_to(board.get_center())
             kind = self.job.kinds[index]
@@ -614,7 +617,7 @@ def _build_scenes():
                               animate=False)
             self.wait(0.6)
             if self.job.changed:
-                self.transition(board, 0, run_time=1.15)
+                self.transition(board, 0, run_time=1.6)
             self.wait(0.9)
 
     class FullScene(GaussScene):
@@ -641,7 +644,7 @@ def _build_scenes():
                 self.show_caption(board, self.job.captions[index + 1],
                                   self.job.reasons[index + 1])
                 self.transition(board, index)
-                self.wait(0.15)
+                self.wait(0.7)
 
             if self.job.solution:
                 self.wait(0.3)
@@ -800,7 +803,7 @@ def _build_vector_scenes():
             low = np.min(points, axis=0)
             high = np.max(points, axis=0)
             middle = (low + high) / 2
-            self.axes.shift(self.point(np.zeros(3)) - self.point(middle))
+            self.axes.shift(-self.point(middle))      # Mitte des Gezeigten in die Bildmitte
             self.add(self.axes)
 
         def turn(self, seconds: float = 4.0):
@@ -941,9 +944,9 @@ def _build_map_scenes():
     Anfangs- und Endbild ineinander zu überführen. Auch hier ohne LaTeX.
     """
     mod = importlib.import_module(engine())
-    Scene, VGroup, VMobject, Arrow, FadeIn, Transform, DOWN, UP, LEFT = (
+    Scene, VGroup, VMobject, Arrow, FadeIn, Transform, FadeTransform, Write, DOWN, UP, LEFT = (
         getattr(mod, n) for n in (
-            "Scene VGroup VMobject Arrow FadeIn Transform DOWN UP LEFT".split()))
+            "Scene VGroup VMobject Arrow FadeIn Transform FadeTransform Write DOWN UP LEFT".split()))
     Text = _swiss_text(mod.Text)
     import math
     import numpy as np
@@ -1032,16 +1035,40 @@ def _build_map_scenes():
                     pfeile1.add(Arrow(pt(*t), pt(*ende), buff=0,
                                       color=th.accent, stroke_width=6))
 
-            self.play(FadeIn(start), FadeIn(koerper_0), FadeIn(kopf), FadeIn(legende),
-                      run_time=1.0)
+            def unten(text):
+                z = Text(text, font_size=25, color=th.text)
+                if z.width > 12.6:
+                    z.scale(12.6 / z.width)
+                return z.to_edge(mod.DOWN, buff=0.35)
+
+            def marke(text, k, ende, farbe):
+                r = ende / max(np.linalg.norm(ende), 1e-9)
+                return Text(text, font_size=26, color=farbe).move_to(
+                    pt(*ende) + np.array([r[0], r[1], 0.0]) * 0.4)
+
+            tags0, tags1 = VGroup(), VGroup()
+            for k in range(2):
+                if np.linalg.norm(A[:, k]) > 1e-6:
+                    tags0.add(marke("e₁" if k == 0 else "e₂", k, np.eye(2)[k], th.accent))
+                    tags1.add(marke("a₁" if k == 0 else "a₂", k, A[:, k] + t, th.accent))
+            zeile = unten("Das Gitter, ein Körper und die Basisvektoren e₁, e₂.")
+            self.play(FadeIn(start), FadeIn(koerper_0), Write(kopf), FadeIn(legende), FadeIn(zeile),
+                      run_time=1.2)
             self.add(koerper)
             if len(pfeile0):
-                self.play(FadeIn(pfeile0), run_time=0.5)
-            self.wait(0.6)
+                self.play(FadeIn(pfeile0), FadeIn(tags0), run_time=0.8)
+            self.wait(0.8)
+            z2 = unten("A bewegt den ganzen Raum: e₁ und e₂ landen auf den Spalten a₁, a₂ von A.")
+            self.play(FadeTransform(zeile, z2), run_time=0.6)
             self.play(Transform(start, ziel), Transform(koerper, koerper_1),
-                      *( [Transform(pfeile0, pfeile1)] if len(pfeile0) else [] ),
+                      *([Transform(pfeile0, pfeile1), Transform(tags0, tags1)] if len(pfeile0) else []),
                       run_time=3.2)
-            self.wait(1.8)
+            self.wait(0.8)
+            d = abs(float(np.linalg.det(A)))
+            z3 = unten(f"Flächen werden mit |det A| = {d:.4g} multipliziert." if d > 1e-9 else
+                       "det A = 0: die Ebene fällt auf eine Gerade (oder einen Punkt) zusammen.")
+            self.play(FadeTransform(z2, z3), run_time=0.6)
+            self.wait(2.2)
 
     return {"abbild": AbbildScene}
 
@@ -1117,6 +1144,39 @@ def _build_eigen_scenes():
 
 
 
+# --------------------------------------------------------------------------
+# Neue Szenen (didaktischer 3Blue1Brown-Stil), je Thema eine Datei anim_<thema>.py
+# --------------------------------------------------------------------------
+
+#: Ungefähre Zahl der Teilanimationen je Szene, für den Fortschrittsbalken.
+_ERWARTET: dict[str, int] = {}
+
+
+def _neue_szenen(modul: str, erwartet: dict[str, int], **szenen: str) -> None:
+    """Meldet die Szenen aus anim_<modul>.py an (Klassenname je Schlüssel).
+    Die Datei muss `build_scenes()` liefern; gebaut wird erst im Kindprozess."""
+    name = f"_build_{modul}_scenes"
+
+    def baue():
+        return importlib.import_module(f".anim_{modul}", __package__).build_scenes()
+
+    globals()[name] = baue
+    for key, cls in szenen.items():
+        SCENE_NAMES[key] = cls
+        _BUILDERS[key] = name
+    _ERWARTET.update(erwartet)
+
+
+_neue_szenen("raum", {"abbild_3d": 6, "drehachse": 7, "gerade_ebene": 6},
+             abbild_3d="Abbild3DScene", drehachse="DrehachseScene", gerade_ebene="GeradeEbeneScene")
+_neue_szenen("posdef", {"posdef": 5}, posdef="PosDefScene")
+_neue_szenen("regression", {"regr_gerade": 12}, regr_gerade="RegressionGeradeScene")
+_neue_szenen("spiegel", {"spiegel": 9}, spiegel="SpiegelScene")
+_neue_szenen("potenz", {"potenz": 9}, potenz="PotenzScene")
+_neue_szenen("linkomb", {"linkomb": 12, "linkomb_3d": 12},
+             linkomb="LinKombScene", linkomb_3d="LinKomb3DScene")
+
+
 def _package() -> tuple[str, str]:
     """(Name des Pakets, Ordner, der es enthält) — damit der Kindprozess es importieren kann."""
     here = Path(__file__).resolve().parent.parent
@@ -1181,9 +1241,10 @@ def render(job: AnimationJob, *, progress: Callable[[int, str], None] | None = N
     # zurückspringt, zählen wir die abgeschlossenen Animationen mit.
     # Die Vektorszenen haben keine Bilderfolge; dort ist die Zahl der
     # Teilanimationen ungefähr fest.
-    expected = (9 if job.scene.startswith("vec_") else 4 if job.scene == "abbild"
-                else 8 if job.scene == "diag"
-                else max(1, len(job.frames) * 3))
+    expected = _ERWARTET.get(job.scene) or (
+        9 if job.scene.startswith("vec_") else 4 if job.scene == "abbild"
+        else 8 if job.scene == "diag"
+        else max(1, len(job.frames) * 3))
     log: list[str] = []
     done = last = 0
     timed_out = threading.Event()
