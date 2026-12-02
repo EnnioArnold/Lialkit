@@ -5450,8 +5450,8 @@ class MainWindow(QMainWindow):
         self.anim_hint = label("", 10, "ter", wrap=True)
         lay.addWidget(self.anim_hint)
 
-        self.anim_orb = ThinkingOrb(64)
-        self.anim_orb.set_colors([T['blue_hi'], T['text'], T['sec']])
+        self.anim_orb = ThinkingOrb(64, "working")
+        self.anim_orb.set_dark(T["dark"])
         self.anim_orb.hide()
         lay.addSpacing(10)
         lay.addWidget(self.anim_orb, alignment=Qt.AlignLeft)
@@ -5626,7 +5626,7 @@ class MainWindow(QMainWindow):
         """
         self.setStyleSheet(sheet)
         if hasattr(self, "anim_orb"):   # apply_theme läuft schon vor dem Bau der Karte
-            self.anim_orb.set_colors([T['blue_hi'], T['text'], T['sec']])
+            self.anim_orb.set_dark(T["dark"])
         self.hairline.setStyleSheet(f"background: {T['line']};")
         if PARTIKEL is not None:
             PARTIKEL.raise_()
