@@ -102,10 +102,11 @@ def bauen():
         def pt(self, v):
             return self.o + self.u * np.array([float(v[0]), float(v[1]), 0.0])
 
-        def ebene(self, deckkraft=0.5, farbe=None, breite=1.3):
-            """NumberPlane, die den ganzen Bildschirm füllt; Ursprung bei self.o."""
+        def ebene(self, deckkraft=0.5, farbe=None, breite=1.3, nx=None, ny=None):
+            """NumberPlane (Ursprung bei self.o); ohne nx, ny füllt sie den ganzen Bildschirm."""
             th, u = self.theme, self.u
-            nx, ny = int((8.0 + abs(self.o[0])) / u) + 2, int((4.6 + abs(self.o[1])) / u) + 2
+            nx = nx or int((8.0 + abs(self.o[0])) / u) + 2
+            ny = ny or int((4.6 + abs(self.o[1])) / u) + 2
             p = NumberPlane(x_range=[-nx, nx, 1], y_range=[-ny, ny, 1],
                             x_length=2 * nx * u, y_length=2 * ny * u,
                             background_line_style=dict(stroke_color=farbe or th.muted,
