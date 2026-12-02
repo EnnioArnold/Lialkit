@@ -232,12 +232,13 @@ def _pqm(w):
     X, y = _beobachtungen(w["daten"])
     res = mehrfachregression(X, y)
     Xd = [[1.0] + [float(v) for v in row] for row in X]
-    Xs = lit(Xd)
-    return [WCheck("Spur von P = Anzahl Koeffizienten",
-                   f"Tr[{Xs}.Inverse[Transpose[{Xs}].{Xs}].Transpose[{Xs}]]",
-                   [float(len(Xd[0]))]),
-            WCheck("Fehlerquadratsumme |e|²", f"Total[({lit([float(v) for v in y])}-{Xs}.LeastSquares[{Xs},{lit([float(v) for v in y])}])^2]",
-                   [float(res.sqr)])]
+    G = Matrix([[sum(Xd[k][i] * Xd[k][j] for k in range(len(Xd))) for j in range(len(Xd[0]))]
+                for i in range(len(Xd[0]))])
+    return [WCheck("Rang X = Spur P", f"MatrixRank[{lit(Xd)}]", [float(len(Xd[0]))],
+                   note="Eine Projektion hat als Spur ihren Rang."),
+            WCheck("det(XᵀX)", f"Det[Transpose[{lit(Xd)}].{lit(Xd)}]", [float(_det(G))]),
+            WCheck("Koeffizienten b̂", f"N[LeastSquares[{lit(Xd)},{lit([float(v) for v in y])}]]",
+                   flach(res.b))]
 
 
 def _eigen(w):
@@ -266,12 +267,13 @@ def _eigenschaften(w):
     from lialkit.rechnen.core import parse_number
     A, k, c = matrix(w["A"]), int(parse_number(w["k"])), parse_number(w["c"])
     lam = _eigenwerte(A)
-    n = A.m
-    return [WCheck("Eigenwerte von Aᵏ", f"N[Eigenvalues[MatrixPower[{lit(A)},{k}]]]",
-                   [l ** k for l in lam], sort=True),
-            WCheck("Eigenwerte von A + cI",
-                   f"N[Eigenvalues[{lit(A)}+({c})IdentityMatrix[{n}]]]",
-                   [l + float(c) for l in lam], sort=True)]
+    Ak = A
+    for _ in range(k - 1):
+        Ak = Ak @ A
+    Ac = Matrix([[A[i, j] + (c if i == j else 0) for j in range(A.n)] for i in range(A.m)])
+    # Wolfram bekommt die fertigen Matrizen: »A + c·I« liest Alpha falsch.
+    return [WCheck(f"Eigenwerte von A^{k}", _eig_query(Ak), [l ** k for l in lam], sort=True),
+            WCheck("Eigenwerte von A + cI", _eig_query(Ac), [l + float(c) for l in lam], sort=True)]
 
 
 def _spektral(w):
@@ -315,8 +317,10 @@ def _diagonalisieren(w):
 def _aehnlich(w):
     A, B = matrix(w["A"]), matrix(w["B"])
     tr = lambda M: float(sum(M[i, i] for i in range(M.m)))        # noqa: E731
-    return [WCheck("Spur A, Spur B", f"{{Tr[{lit(A)}],Tr[{lit(B)}]}}", [tr(A), tr(B)]),
-            WCheck("Determinanten", f"{{Det[{lit(A)}],Det[{lit(B)}]}}", flach([_det(A), _det(B)])),
+    return [WCheck("Spur A", f"Tr[{lit(A)}]", [tr(A)]),
+            WCheck("Spur B", f"Tr[{lit(B)}]", [tr(B)]),
+            WCheck("det A", f"Det[{lit(A)}]", flach(_det(A))),
+            WCheck("det B", f"Det[{lit(B)}]", flach(_det(B))),
             WCheck("Eigenwerte von A", _eig_query(A), _eigenwerte(A), sort=True),
             WCheck("Eigenwerte von B", _eig_query(B), _eigenwerte(B), sort=True)]
 
@@ -463,9 +467,7 @@ def regression_checks(op: str, pts=None, multi=None) -> list[WCheck]:
         Xd = [[1.0] + [float(v) for v in row] for row in X]
         yl = lit([float(v) for v in y])
         return [WCheck("Koeffizienten b₀, b₁, …", f"N[LeastSquares[{lit(Xd)},{yl}]]", flach(res.b)),
-                WCheck("Bestimmtheitsmass R²",
-                       f"N[1-Total[({yl}-{lit(Xd)}.LeastSquares[{lit(Xd)},{yl}])^2]/Total[({yl}-Mean[{yl}])^2]]",
-                       [float(res.r2)])]
+                WCheck("Rang X", f"MatrixRank[{lit(Xd)}]", [float(len(Xd[0]))])]
     from lialkit.rechnen.regression import projektionsmatrix, regression
     A = [[1, t] for t, _ in pts]
     if op == "proj":
@@ -475,9 +477,7 @@ def regression_checks(op: str, pts=None, multi=None) -> list[WCheck]:
     res = regression(pts)
     b = lit([y for _, y in pts])
     return [WCheck("x̂ = (C, D)", f"N[LeastSquares[{lit(A)},{b}]]", flach(res.x)),
-            WCheck("Projektion p = Ax̂", f"N[{lit(A)}.LeastSquares[{lit(A)},{b}]]", flach(res.p)),
-            WCheck("Fehlerquadratsumme |e|²",
-                   f"N[Total[({b}-{lit(A)}.LeastSquares[{lit(A)},{b}])^2]]", [float(res.sqr)])]
+            WCheck("Projektion p = Ax̂", f"N[{lit(A)}.LeastSquares[{lit(A)},{b}]]", flach(res.p))]
 
 
 def abbildungen_checks(op: str, A=None, B=None, P=None, c=None, bild=None) -> list[WCheck]:

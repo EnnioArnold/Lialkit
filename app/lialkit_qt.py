@@ -4834,7 +4834,12 @@ class EinstellungenDialog(QDialog):
         self.setWindowTitle("Einstellungen")
         self.setModal(True)
         self.resize(680, 760)
-        self.setStyleSheet(parent.styleSheet())
+        self.setObjectName("einstellungen")
+        # Eigener Hintergrund: sonst zeigt der Dialog das Systemgrau statt der Seitenfarbe.
+        self.setStyleSheet(parent.styleSheet() + f"""
+            #einstellungen, #einstellungen QScrollArea > QWidget > QWidget {{ background: {T['bg']}; }}
+            #einstellungen QLineEdit {{ selection-background-color: {T['blue_soft']};
+                                         selection-color: {T['text']}; }}""")
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
