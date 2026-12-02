@@ -152,6 +152,10 @@ def bauen():
             super().setup()
             self._erkl = None
 
+        def open_view(self, extra=(), zoom=1.3):
+            super().open_view(extra)
+            self.set_camera_orientation(zoom=zoom)       # Bild füllt mehr vom Rahmen
+
         def erklaere(self, text, run_time=0.8):
             neu = unten(self, text)
             self.add_fixed_in_frame_mobjects(neu)

@@ -800,7 +800,7 @@ def _build_vector_scenes():
             low = np.min(points, axis=0)
             high = np.max(points, axis=0)
             middle = (low + high) / 2
-            self.axes.shift(self.point(np.zeros(3)) - self.point(middle))
+            self.axes.shift(-self.point(middle))      # Mitte des Gezeigten in die Bildmitte
             self.add(self.axes)
 
         def turn(self, seconds: float = 4.0):
@@ -1140,6 +1140,8 @@ def _neue_szenen(modul: str, erwartet: dict[str, int], **szenen: str) -> None:
     _ERWARTET.update(erwartet)
 
 
+_neue_szenen("raum", {"abbild_3d": 6, "drehachse": 7, "gerade_ebene": 6},
+             abbild_3d="Abbild3DScene", drehachse="DrehachseScene", gerade_ebene="GeradeEbeneScene")
 _neue_szenen("linkomb", {"linkomb": 12, "linkomb_3d": 12},
              linkomb="LinKombScene", linkomb_3d="LinKomb3DScene")
 
