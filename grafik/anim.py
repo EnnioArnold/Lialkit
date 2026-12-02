@@ -1143,6 +1143,7 @@ def _neue_szenen(modul: str, erwartet: dict[str, int], **szenen: str) -> None:
 _neue_szenen("raum", {"abbild_3d": 6, "drehachse": 7, "gerade_ebene": 6},
              abbild_3d="Abbild3DScene", drehachse="DrehachseScene", gerade_ebene="GeradeEbeneScene")
 _neue_szenen("posdef", {"posdef": 5}, posdef="PosDefScene")
+_neue_szenen("regression", {"regr_gerade": 12}, regr_gerade="RegressionGeradeScene")
 _neue_szenen("linkomb", {"linkomb": 12, "linkomb_3d": 12},
              linkomb="LinKombScene", linkomb_3d="LinKomb3DScene")
 
