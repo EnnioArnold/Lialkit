@@ -1,6 +1,6 @@
 """
 Startseite: Hero-Band (Orange mit Glow und Pink-Verlauf) und die
-Semesterwochen SW1–SW12 als Kacheln; ein Klick öffnet die passende Seite.
+Semesterwochen SW1–SW13 als Kacheln; ein Klick öffnet die passende Seite.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ WOCHEN = [
     ("SW 10", "Eigenwerte", "charakteristische Gleichung, Spektralzerlegung", "Eigenwerte"),
     ("SW 11", "Diagonalisierung", "A = VΛV⁻¹, positiv definit, Potenzen, Markov", "Diagonalisierung"),
     ("SW 12", "Singulärwertzerlegung", "A = UΣVᵀ, vier Teilräume, Bildkompression", "SVD"),
+    ("SW 13", "PCA, Pseudoinverse", "Zentrieren, Kovarianz, Hauptachsen, A⁺", "PCA"),
 ]
 
 

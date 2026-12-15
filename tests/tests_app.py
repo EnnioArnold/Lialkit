@@ -186,7 +186,7 @@ def test_week7_8():
         w.resize(1240, 900)
         w.show()
         # Navigation: Start + alte Seiten (Indizes 0–4) + neue Seiten hinten
-        assert w.stack.count() == 14 and w.stack.currentIndex() == w.page_index("start")
+        assert w.stack.count() == 15 and w.stack.currentIndex() == w.page_index("start")
 
         # Vektoren: Skalarprodukt mit allem, Länge, Normieren
         w.set_page(2)
@@ -274,7 +274,7 @@ def test_rechner_seiten():
         w.resize(1360, 900)
         w.show()
         for name in ("page_gauss_raum", "page_vektoren_raum", "page_abbildungen_raum",
-                     "page_projektion_raum", "page_eigen", "page_diag", "page_svd"):
+                     "page_projektion_raum", "page_eigen", "page_diag", "page_svd", "page_pca"):
             page = getattr(w, name)
             for r in page.rechnungen:
                 page.set_op(r.name)

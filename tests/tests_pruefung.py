@@ -27,7 +27,7 @@ if Q.FONTS is None:
     Q.FONTS = Q.Fonts()
 
 alle = [r for l in (R.GAUSS_RAUM, R.VEKTOREN_RAUM, R.ABBILDUNGEN_RAUM, R.PROJEKTION_RAUM,
-                    R.EIGEN, R.DIAGONALISIERUNG, R.SVD) for r in l]
+                    R.EIGEN, R.DIAGONALISIERUNG, R.SVD, R.PCA_SEITE) for r in l]
 ohne = [r.name for r in alle if r.name not in P.PRUEFUNGEN]
 assert ohne == ["F auf dem Würfel"], ohne          # nur reine Geometrie bleibt ungeprüft
 
