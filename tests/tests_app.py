@@ -186,7 +186,7 @@ def test_week7_8():
         w.resize(1240, 900)
         w.show()
         # Navigation: Start + alte Seiten (Indizes 0–4) + neue Seiten hinten
-        assert w.stack.count() == 14 and w.stack.currentIndex() == w.page_index("start")
+        assert w.stack.count() == 15 and w.stack.currentIndex() == w.page_index("start")
 
         # Vektoren: Skalarprodukt mit allem, Länge, Normieren
         w.set_page(2)

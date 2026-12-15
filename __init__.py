@@ -112,6 +112,8 @@ from .rechnen.pca import (GrenzwertResult, KovarianzResult, PCAResult, Pseudoinv
                           hauptkomponentenanalyse, kovarianzmatrix, pca, pseudoinverse,
                           pseudoinverse_grenzwert, reduzierte_svd, regression_pseudoinverse,
                           zentrierende_matrix, zentrierte_datenmatrix)
+from .grafik.plots_pca import (plot_pca_hauptachsen, plot_pca_iris, plot_pca_projektion,
+                               plot_pca_scores, plot_pca_zentrierung, plot_pseudoinverse)
 from .grafik.plots_svd import (plot_bildkompression, plot_singulaerwerte, plot_svd_abbildung,
                                plot_svd_kugel)
 from .grafik.plots_3d import (plot_abbildung_3d, plot_determinante, plot_gauss_ebenen,
@@ -218,6 +220,8 @@ __all__ = [
     "pca", "reduzierte_svd", "pseudoinverse", "pseudoinverse_grenzwert", "regression_pseudoinverse",
     "eigenwertzerlegung_symmetrisch", "ZentrierungResult", "KovarianzResult", "PCAResult",
     "ReduzierteSVDResult", "PseudoinverseResult", "GrenzwertResult",
+    "plot_pca_zentrierung", "plot_pca_hauptachsen", "plot_pca_projektion", "plot_pca_scores",
+    "plot_pca_iris", "plot_pseudoinverse",
     # Zeichnen
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
@@ -276,6 +280,8 @@ def info() -> str:
         "  plot_eigen, plot_eigen_3d, plot_spektralzerlegung, plot_projektion_reflexion (SW 10)",
         "  plot_quadratische_form(_3d), plot_potenzfolge, plot_diagonalisierung (SW 11)",
         "  plot_svd_abbildung, plot_svd_kugel, plot_bildkompression, plot_singulaerwerte (SW 12)",
+        "  plot_pca_zentrierung, plot_pca_hauptachsen, plot_pca_projektion, plot_pca_scores,",
+        "  plot_pca_iris, plot_pseudoinverse (SW 13)",
         f"  Plotly für Räumliches: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex() und .show().",

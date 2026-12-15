@@ -2440,6 +2440,31 @@ def _roll_canvas(figure):
         from matplotlib.backends.backend_qtagg import FigureCanvas
 
         class RollCanvas(FigureCanvas):
+            """
+            Zeigt die Figur wie entworfen: Seitenverhältnis und Grösse in Zoll bleiben, nur die
+            Auflösung (dpi) folgt der Breite. Schrift und Linien schrumpfen mit, statt zu überlappen.
+            """
+
+            def __init__(self, figure):
+                self.native = figure.get_figwidth()
+                self.aspect = figure.get_figheight() / self.native
+                super().__init__(figure)
+                policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+                policy.setHeightForWidth(True)
+                self.setSizePolicy(policy)
+
+            def hasHeightForWidth(self):
+                return True
+
+            def heightForWidth(self, width):
+                return max(200, int(width * self.aspect))
+
+            def resizeEvent(self, event):
+                ratio = self.device_pixel_ratio
+                # shortcut: unter 55 dpi wird die Figur breiter statt kleiner (Schrift bleibt lesbar)
+                self.figure.set_dpi(max(55 * ratio, event.size().width() * ratio / self.native))
+                super().resizeEvent(event)
+
             def wheelEvent(self, event):
                 event.ignore()
         _ROLL["cls"] = RollCanvas
@@ -2500,9 +2525,7 @@ class PlotCanvas(QWidget):
         for k, fig in enumerate(self.figures):
             theme_figure(fig)
             canvas = _roll_canvas(fig)
-            canvas.setMinimumHeight(420 if len(self.figures) == 1 else 380)
-            canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-            self.lay.insertWidget(k, canvas, 1)
+            self.lay.insertWidget(k, canvas)
             canvas.draw_idle()
             self.canvases.append(canvas)
         self.canvas = self.canvases[0]

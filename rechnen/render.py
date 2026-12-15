@@ -81,7 +81,9 @@ _TEX_REPLACEMENTS = [
     (r"\operatorname{rg}", "rg"), (r"\operatorname{adj}", "adj"),
     (r"\det", "det"), (r"\quad", "   "), (r"\;", " "), (r"\,", " "),
     (r"\mid", "|"), (r"\\", "   "),
-    (r"\Lambda", "\u039b"), (r"\pm", "\u00b1"), (r"\sum", "\u03a3"), (r"\prod", "\u03a0"),
+    (r"\Sigma", "\u03a3"), (r"\sigma", "\u03c3"), (r"\delta", "\u03b4"), (r"\lim", "lim"),
+    (r"\to", "\u2192"), (r"\checkmark", "\u2713"),
+    (r"\mathrm{diag}", "diag"), (r"\Lambda", "\u039b"), (r"\pm", "\u00b1"), (r"\sum", "\u03a3"), (r"\prod", "\u03a0"),
     (r"\operatorname{spur}", "spur"), (r"\operatorname{diag}", "diag"), ("^T", "\u1d40"),
 ]
 
@@ -96,9 +98,15 @@ def tex_to_text(s: str) -> str:
     """Macht aus einem LaTeX-Schnipsel lesbaren Text für die HTML-Ansicht."""
     import re
 
-    out = re.sub(r"\\sqrt\{([^{}]*)\}", "\u221a\\1", s)
+    out = s.replace(r"\tfrac", r"\frac").replace(r"\left", "").replace(r"\right", "")
+    out = re.sub(r"\\(tilde|bar|hat)\s*\{?([A-Za-z])\}?",           # X̃, x̄, b̂
+                 lambda m: m.group(2) + {"tilde": "\u0303", "bar": "\u0304", "hat": "\u0302"}[m.group(1)], out)
+    out = re.sub(r"\\mathbf\s+(\w)", r"\1", out)
+    out = re.sub(r"\\sqrt\{([^{}]*)\}", "\u221a\\1", out)
     for _ in range(4):                       # \frac von innen nach aussen
-        new = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2", out)
+        new = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}",
+                     lambda m: "/".join(f"({t})" if re.search(r"[^\s]\s*[-+=\s]", t.strip()) else t
+                                        for t in m.groups()), out)
         if new == out:
             break
         out = new

@@ -1,12 +1,13 @@
 # lialkit
 
 Lineare Algebra mit nachvollziehbarem Rechenweg, gebaut zum Modul
-I.BA_LIAL_MM.20 der HSLU. Deckt die Semesterwochen 1 bis 12 ab: Gauss, LR-Zerlegung,
+I.BA_LIAL_MM.20 der HSLU. Deckt die Semesterwochen 1 bis 13 ab: Gauss, LR-Zerlegung,
 Inverse und Determinante, Vektorrechnung (SW1 bis SW4), lineare Abbildungen (SW5 und SW6),
 Skalarprodukt, orthogonale Abbildungen und homogene Koordinaten (SW7),
 lineare Regression mit orthogonaler Projektion (SW8), multiple lineare
 Regression mit Bestimmtheitsmass (SW9), Eigenwerte und Spektralzerlegung (SW10),
-Diagonalisierung und Spektralsatz (SW11) sowie die Singulärwertzerlegung (SW12).
+Diagonalisierung und Spektralsatz (SW11), die Singulärwertzerlegung (SW12) sowie
+Hauptkomponentenanalyse und Pseudoinverse (SW13).
 
 ## Installieren
 
@@ -41,10 +42,11 @@ nicht auseinanderlaufen.
 app/        das Fenster (lialkit_qt.py)
 rechnen/    Rechenkern: core, render, solving, factor, inverse, determinant, vectors (SW1–4),
             abbildung (SW5/6), skalarprodukt und homogen_3d (SW7), regression (SW8),
-            multiple_regression (SW9), eigen (SW10), diagonalisierung (SW11), svd (SW12)
+            multiple_regression (SW9), eigen (SW10), diagonalisierung (SW11), svd (SW12),
+            pca (SW13: Zentrierung, Kovarianz, PCA, kompakte SVD, Pseudoinverse)
 grafik/     Zeichnungen: plots, plots_3d (SW1–6), plots_abbildung (SW5/6),
             plots_projektion (SW7–9), plots_raum (Blätter SW7–9), plots_eigen (SW10),
-            plots_diagonalisierung (SW11), plots_svd (SW12)
+            plots_diagonalisierung (SW11), plots_svd (SW12), plots_pca (SW13)
             Animationen: anim (Einstieg, render), anim_kern (gemeinsame Grundlage), anim_3d (SW1–6),
             anim_linkomb, anim_raum (Abbildung 3×3, Drehung um Achse, Gerade und Ebene),
             anim_sw79 (SW7–9), anim_regression (SW8), anim_eigen, anim_spiegel (SW10),
@@ -316,6 +318,35 @@ m·n = 4067. In Lösung 3 hat die dritte Spalte von V einen Druckfehler
 (−1/√3 (1, 1, 1)); richtig ist v₃ = 1/√3 (1, −1, 1). Lösung 4 hat bei u₁, u₂,
 v₁, v₂ das umgekehrte Vorzeichen (ebenso richtig).
 
+## Singulärwertzerlegung II: PCA und Pseudoinverse (SW13)
+
+```python
+X = [[0, 0], [1, 1], [1, 2], [2, 1], [2, 3], [3, 2], [3, 4], [4, 3], [4, 4], [5, 5]]   # 10 Bakterien
+lk.zentrierte_datenmatrix(X)         # X = MX̃, M = I − (1/m)11ᵀ; (1/m)11ᵀX̃ enthält die Spaltenmittelwerte
+lk.kovarianzmatrix(X)                # C = XᵀX/(m−1) = (5/2 13/6; 13/6 5/2), Varianzen, Kovarianz, Deutung
+lk.eigenwertzerlegung_symmetrisch(C) # C = VΛVᵀ, λ = 14/3 und 1/3, v = (1, ±1)/√2
+p = lk.hauptkomponentenanalyse(X)    # kurz lk.pca(X): beide Wege (Eigenwerte von C und SVD von X)
+p.lam, p.V, p.sigma, p.scores        # λᵢ = σᵢ²/(m−1), Hauptachsen, σ = √42 und √3, Scores UΣ = XV
+p.reduziert(1), p.anteil             # erste Hauptkomponente: 93.3 % der Varianz
+lk.reduzierte_svd([[1, 1], [-1, -1]])  # kompakte SVD A = UᵣΣᵣVᵣᵀ (Folie 8), (m + n + 1)·r Werte
+lk.pseudoinverse([[1], [2]])         # A⁺ = (1/5 2/5), alle vier Penrose-Bedingungen geprüft
+lk.pseudoinverse_grenzwert([[1, 1], [2, 2]])   # lim (AᵀA + δ²I)⁻¹Aᵀ = (1/10)(1 2; 1 2)
+lk.regression_pseudoinverse(X, y)    # b̂ = (XᵀX)⁺Xᵀy, auch bei singulärem XᵀX (Folie 21)
+lk.plot_pca_zentrierung(X)           # Rohdaten, Schwerpunkt, zentrierte Daten
+lk.plot_pca_hauptachsen(Xz)          # Kovarianz-Ellipse, Hauptachsen √λᵢ·vᵢ
+lk.plot_pca_projektion(Xz, k=1)      # Lote auf die erste Hauptachse
+lk.plot_pca_scores(Xz)               # Koordinaten im Hauptachsensystem
+lk.plot_pca_iris()                   # drei Gruppen im PC1/PC2-Bild mit Scree-Plot (synthetisch)
+lk.plot_pseudoinverse(A)             # Einheitskreis unter A und unter A⁺
+```
+
+PCA braucht zentrierte Daten mit den Samples in den Zeilen; `kovarianzmatrix` zentriert selbst,
+sofern nicht `zentriert=True` gesetzt ist. Die Pseudoinverse rechnet exakt über
+A⁺ = Σᵢ vᵢvᵢᵀAᵀ/λᵢ (vᵢvᵢᵀ = wwᵀ/q ist rational, auch wenn vᵢ = w/√q es nicht ist). Der
+Iris-Datensatz der Folien liegt nicht bei; `plot_pca_iris` zeigt drei erzeugte Gruppen.
+Ab sehr grossen Koeffizienten (Eigenwert-Polynom mit Zahlen über 10⁷) sucht das Kit keine
+rationalen Eigenwerte mehr und rechnet in Gleitkomma.
+
 ## Genauigkeit
 
 Gerechnet wird exakt mit Brüchen. `1/3` bleibt `1/3` und wird nie zu
@@ -331,7 +362,7 @@ sie exakt: `|(3,4)| = 5`, nicht `5.0000`.
 ```python
 from lialkit.exercises import liste, aufgabe, loese
 
-liste('SW8')          # welche es gibt (SW1 bis SW12)
+liste('SW8')          # welche es gibt (SW1 bis SW13)
 aufgabe('SW3.1a')     # die Angabe
 loese('SW3.1a')       # durchgerechnet
 ```
@@ -358,6 +389,12 @@ Beispiele der Folien als SW11.F9, F10, F15, F18a/b, F22, F23, F25 und F26.
 
 SW12 hat ein Blatt mit Musterlösung: SW12.1 bis SW12.5, dazu die Folienbeispiele
 SW12.F15 und SW12.F20.
+
+SW13 hat ein Blatt ohne Musterlösung: SW13.1 bis SW13.6, dazu die Folienbeispiele SW13.F8 und
+SW13.F20 und die Frage SW13.F5. Die Ergebnisse hat das Kit gerechnet (nicht gegen eine Lösung
+geprüft); Wolfram|Alpha bestätigt Mittelwerte, Kovarianz, Eigenwerte und Pseudoinversen.
+Hinweis: Das Blatt heisst »lial-sw-14-uebungen« (Titelblatt Semesterwoche 14), liegt aber im
+Ordner »Week 13« und trägt hier darum den Schlüssel SW13.
 
 **Eine Aufgabe ist bewusst offen gelassen:** SW3 Aufgabe 3 verlangt, dass
 du den LR-Algorithmus selbst programmierst. Dafür gibt es ein Gerüst mit
@@ -389,7 +426,7 @@ python3 app/lialkit_qt.py
 ```
 
 Der Ordnername ist egal. Das Fenster ist hell oder dunkel (Design siehe unten). Es startet
-mit einer Übersicht (Hero-Band und Kacheln SW1–SW12); die Leiste links ist nach Wochen gruppiert:
+mit einer Übersicht (Hero-Band und Kacheln SW1–SW13); die Leiste links ist nach Wochen gruppiert:
 
 - **SW 1–3 · Gauss & LR** — Gauss-Elimination von Hand oder Schritt für Schritt
   (mit Gauss / Gauss-Jordan, Animation, Wolfram|Alpha), drei Ebenen im Raum, LR-Zerlegung
@@ -400,7 +437,7 @@ mit einer Übersicht (Hero-Band und Kacheln SW1–SW12); die Leiste links ist na
   im Raum: 3×3-Abbildungen, orthogonal (Spalten/Zeilen), Drehung um Achse, F auf dem Würfel
 - **Regression & Projektion** — Regressionsgerade, Projektionsmatrix, multiple Regression;
   Projektion im Raum, Vektoren mit Projektion 0, Normalmatrix, Regressionsebene, P/Q/M
-- **Eigenwerte** (SW10), **Diagonalisierung** (SW11), **SVD** (SW12), **Aufgaben** aller Blätter
+- **Eigenwerte** (SW10), **Diagonalisierung** (SW11), **SVD** (SW12), **PCA & Pseudoinverse** (SW13), **Aufgaben** aller Blätter
 
 Partikel (Funken bei Ergebnissen, Staub beim Seitenwechsel) lassen sich unter
 »Einstellungen« abschalten und ruhen bei »Bewegung reduzieren«.
@@ -475,6 +512,10 @@ SW12: Folien 15 bis 24 (λ = 32, 18 und U = (1 0; 0 −1); Σ = (5 0 0; 0 3 0),
 V mit 1/√18 und 2/3) und lial-sw-12-loesungen.pdf, Aufgaben 1 bis 5 (U, Σ, V,
 Rang-1-Summen von Lösung 3, σ = 5.4650 und 0.36597 von Lösung 4), dazu Folie 8
 (1330 Werte, Faktor 0.327).
+SW13: Folie 8 (kompakte SVD von (1 1; −1 −1), σ = 2), Folie 20 (A⁺ = ¼(1 −1; 1 −1)) und die
+Blattaufgaben: C = (5/2 13/6; 13/6 5/2), λ = 14/3, 1/3 und σ = √42, √3 (zugleich über die
+Kovarianzmatrix von Wolfram|Alpha), A⁺ = (1/5 2/5) und A⁺ = (1/10)(1 2; 1 2). Eine Musterlösung
+gibt es nicht (`tests/tests_pca.py`, `tests/tests_pca_plots.py`).
 
 ## Design
 
