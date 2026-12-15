@@ -90,8 +90,9 @@ def plot_svd_abbildung(A, titel: str = "", groesse: float = 3.6):
               ("4  Drehung/Spiegelung", r"$U\Sigma V^T x = Ax$", U @ S @ V.T, ("σ₁u₁", "σ₂u₂"))]
     # Felder 1–2 (Drehungen) und 3–4 (nach der Streckung) haben je gleiche Achsen, sonst wäre der Kreis winzig
     weite = [1.5, 1.5, max(1.5, float(sig.max()) * 1.4), max(1.5, float(sig.max()) * 1.4)]
-    fig, axs = plt.subplots(1, 4, figsize=(groesse * 4 + 0.6, groesse * 1.25 + 0.2))
-    fig.subplots_adjust(left=0.035, right=0.995, bottom=0.15, top=0.76, wspace=0.3)
+    fig = plt.figure(figsize=(groesse * 2 + 0.2, groesse * 2.1))      # 7.4 × 7.56 Zoll: passt in die App-Karte
+    gs = fig.add_gridspec(2, 2, left=0.075, right=0.985, bottom=0.115, top=0.865, wspace=0.3, hspace=0.66)
+    axs = [fig.add_subplot(gs[i // 2, i % 2]) for i in range(4)]
     for k, (ax, (kopf, formel, M, namen)) in enumerate(zip(axs, stufen)):
         _style_2d(ax)
         ax.set_title(kopf, loc="left", pad=26, **TITLE)
@@ -119,18 +120,24 @@ def plot_svd_abbildung(A, titel: str = "", groesse: float = 3.6):
         ax.set_xlim(-weite[k], weite[k])
         ax.set_ylim(-weite[k], weite[k])
     fig.canvas.draw()                                        # Seitenverhältnis festlegen, dann Pfeile dazwischen
-    for ax, nxt, name in zip(axs[:-1], axs[1:], ("Vᵀ", "Σ", "U")):
-        a, b = ax.get_position(), nxt.get_position()
+    pos = [ax.get_position() for ax in axs]
+    pfeil = dict(transform=fig.transFigure, arrowstyle="-|>", mutation_scale=12, color=INK, lw=1.3)
+    for i, name in ((0, "Vᵀ"), (2, "U")):                      # waagrecht in der Zeile: 1 → 2 und 3 → 4
+        a, b = pos[i], pos[i + 1]
         y = (a.y0 + a.y1) / 2
-        fig.add_artist(FancyArrowPatch((a.x1 + 0.008, y), (b.x0 - 0.026, y), transform=fig.transFigure,
-                                       arrowstyle="-|>", mutation_scale=12, color=INK, lw=1.3))
-        fig.text((a.x1 + b.x0) / 2, y + 0.022, name, ha="center", va="bottom", fontsize=11,
+        fig.add_artist(FancyArrowPatch((a.x1 + 0.008, y), (b.x0 - 0.045, y), **pfeil))
+        fig.text((a.x1 + b.x0) / 2 - 0.018, y + 0.012, name, ha="center", va="bottom", fontsize=11,
                  fontweight="bold", color=INK)
+    xm = (pos[0].x1 + pos[1].x0) / 2                          # Zickzack: von Feld 2 nach unten zu Feld 3
+    fig.add_artist(FancyArrowPatch((pos[1].x0 - 0.03, pos[1].y0 - 0.052), (pos[2].x1 + 0.03, pos[2].y1 + 0.093),
+                                   connectionstyle="arc3,rad=-0.25", **pfeil))
+    fig.text(xm + 0.01, (pos[1].y0 + pos[2].y1) / 2 + 0.02, "Σ", ha="left", va="center", fontsize=11,
+             fontweight="bold", color=INK)
     fig.suptitle(titel or "Jede lineare Abbildung: Drehung – Streckung – Drehung (Folie 11)",
-                 x=0.035, y=0.985, ha="left", fontsize=13, **TITLE)
-    fig.text(0.035, 0.02, "◆ Punkt (1, 0)    ▲ Punkt (0, 1)    gestrichelt: Einheitskreis als Massstab    "
+                 x=0.03, y=0.985, ha="left", fontsize=12, **TITLE)
+    fig.text(0.03, 0.012, "◆ Punkt (1, 0)    ▲ Punkt (0, 1)    gestrichelt: Einheitskreis als Massstab\n"
              "Pfeile: dick = 1. Achse, dünn = 2. Achse    Achsen: Felder 1–2 und 3–4 je gleich",
-             fontsize=9.5, color=D.BODY, ha="left", va="bottom")
+             fontsize=9, color=D.BODY, ha="left", va="bottom", linespacing=1.5)
     return _finish(fig)
 
 
@@ -156,13 +163,13 @@ def plot_svd_kugel(A, titel: str = "", groesse: float = 4.8):
     t = np.linspace(0, 2 * np.pi, 120)
     # Hauptkreise: cos t·vᵢ + sin t·vⱼ; das Bild unter A ist cos t·σᵢuᵢ + sin t·σⱼuⱼ
     kreise = [V[:, [i]] * np.cos(t) + V[:, [j]] * np.sin(t) for i, j in ((0, 1), (0, 2), (1, 2))]
-    fig = plt.figure(figsize=(groesse * 2, groesse * 1.1))
+    fig = plt.figure(figsize=(groesse * 1.5, groesse * 1.9))   # 7.2 × 8.9 Zoll: Kugel oben, Ellipsoid darunter
     achsen3 = []
     for k, (M, achsen, namen, farbe, kopf, lim) in enumerate((
             (np.eye(3), V, ["v₁", "v₂", "v₃"], D.PLOT_ORIGINAL, "Einheitskugel mit vᵢ", 1.2),
             (Af, U * s, ["σ₁u₁", "σ₂u₂", "σ₃u₃"], RED, "Ellipsoid A·Kugel: σᵢuᵢ = Avᵢ",
              max(1.0, max(s)) * 1.05))):
-        ax = fig.add_subplot(1, 2, k + 1, projection="3d")
+        ax = fig.add_subplot(2, 1, k + 1, projection="3d")
         achsen3.append(ax)
         ax.computed_zorder = False                           # Zeichenreihenfolge selbst bestimmen
         _style_3d(ax, kopf)
@@ -188,18 +195,18 @@ def plot_svd_kugel(A, titel: str = "", groesse: float = 4.8):
         ax.set_ylim(-lim, lim)
         ax.set_zlim(-lim, lim)
         ax.set_box_aspect([1, 1, 1], zoom=1.0)
-    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.14, top=0.86, wspace=0.22)
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.1, top=0.91, hspace=0.26)
     fig.canvas.draw()
     p, q = achsen3[0].get_position(), achsen3[1].get_position()
-    y = (p.y0 + p.y1) / 2
-    fig.add_artist(FancyArrowPatch((p.x1 - 0.03, y), (q.x0 + 0.04, y), transform=fig.transFigure,
+    x = 0.07                                                  # Pfeil links, ausserhalb der Zeichnung
+    fig.add_artist(FancyArrowPatch((x, p.y0 + 0.07), (x, q.y1 - 0.06), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=14, color=INK, lw=1.4))
-    fig.text((p.x1 + q.x0) / 2, y + 0.02, "A", ha="center", va="bottom", fontsize=12,
+    fig.text(x + 0.015, (p.y0 + q.y1) / 2, "A", ha="left", va="center", fontsize=12,
              fontweight="bold", color=INK)
     fig.suptitle(titel or "Kugel → Ellipsoid: " + " ≥ ".join(f"σ{'₁₂₃'[j]} = {_zahl(s[j])}" for j in range(3)),
-                 x=0.03, y=0.98, ha="left", fontsize=13, **TITLE)
-    fig.text(0.03, 0.02, "Pfeillänge = σᵢ (rechts) bzw. 1 (links)    gestrichelt: ganze Achse (±)    "
-             "Linie: Hauptkreis in der vᵢvⱼ-Ebene    Pfeile: dick = 1. Achse", fontsize=9.5,
+                 x=0.03, y=0.985, ha="left", fontsize=12.5, **TITLE)
+    fig.text(0.03, 0.012, "Pfeillänge = σᵢ (unten) bzw. 1 (oben)    gestrichelt: ganze Achse (±)\n"
+             "Linie: Hauptkreis in der vᵢvⱼ-Ebene    Pfeile: dick = 1. Achse", fontsize=9, linespacing=1.5,
              color=D.BODY, ha="left", va="bottom")
     return _finish(fig)
 
@@ -229,11 +236,14 @@ def plot_bildkompression(bild=None, ks=(5, 10, 15, 20, 25), groesse: float = 2.6
         fehler = float(np.sqrt(np.sum(s[k:] ** 2) / total)) if total > 0 else 0.0
         felder.append((Ak, f"k = {k}", f"von {rg}", faktor, f"Speicher {faktor:.0%}  ·  Fehler {fehler:.1%}"))
     felder.append((A, "Original", f"{m}×{n}", 1.0, f"{m * n} Werte  ·  Fehler 0 %"))
-    spalten = 3
+    spalten = 2                                               # 3 Zeilen × 2 Spalten, Breite 7.28 Zoll bei groesse = 2.6
     zeilen = -(-len(felder) // spalten)
-    breite = groesse * spalten * max(1.0, n / m * 0.75)
-    fig, axs = plt.subplots(zeilen, spalten, figsize=(breite, (groesse * 1.2) * zeilen + 0.5))
-    fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.06, hspace=0.3, wspace=0.08)
+    breite = groesse * 2.8
+    bh = min(breite * 0.46 * m / n, breite * 0.7)             # Bildhöhe in Zoll (Spalte ≈ 0.46 Breite)
+    hoehe = zeilen * (bh + 0.85) + 0.8
+    fig, axs = plt.subplots(zeilen, spalten, figsize=(breite, hoehe), squeeze=False)
+    fig.subplots_adjust(left=0.03, right=0.97, top=1 - 0.85 / hoehe, bottom=0.55 / hoehe,
+                        hspace=0.8 / bh, wspace=0.08)
     for ax in np.ravel(axs):
         ax.axis("off")
     for ax, (B, kopf, zusatz, faktor, text) in zip(np.ravel(axs), felder):
@@ -246,13 +256,14 @@ def plot_bildkompression(bild=None, ks=(5, 10, 15, 20, 25), groesse: float = 2.6
             sp.set_linewidth(0.8)
         ax.set_title(kopf, loc="left", pad=6, fontsize=12.5, **TITLE)
         ax.text(1, 1.03, zusatz, transform=ax.transAxes, ha="right", va="bottom", fontsize=10, color=D.BODY)
-        ax.text(0, -0.05, text, transform=ax.transAxes, ha="left", va="top", fontsize=10, color=INK)
-        ax.add_patch(Rectangle((0, -0.21), 1, 0.045, transform=ax.transAxes, clip_on=False,
+        ax.text(0, -0.5 / 72 / bh, text, transform=ax.transAxes, ha="left", va="top", fontsize=10, color=INK)
+        y0, hb = -0.3 / bh, 0.07 / bh                           # Balken: 0.3 Zoll unter dem Bild, 0.07 Zoll dick
+        ax.add_patch(Rectangle((0, y0 - hb), 1, hb, transform=ax.transAxes, clip_on=False,
                                fc=D.HAIRLINE_SOLID, ec="none"))
-        ax.add_patch(Rectangle((0, -0.21), min(faktor, 1.0), 0.045, transform=ax.transAxes, clip_on=False,
+        ax.add_patch(Rectangle((0, y0 - hb), min(faktor, 1.0), hb, transform=ax.transAxes, clip_on=False,
                                fc=RED if faktor < 1 else D.PLOT_ORIGINAL, ec="none"))
     fig.suptitle(f"{m}×{n}-Graustufenbild: " + r"$A \approx \sum_{i=1}^{k} \sigma_i u_i v_i^T$ (Folie 6)",
-                 x=0.02, y=0.985, ha="left", fontsize=13, **TITLE)
+                 x=0.03, y=1 - 0.12 / hoehe, ha="left", va="top", fontsize=12.5, **TITLE)
     return _finish(fig)
 
 
@@ -274,8 +285,8 @@ def plot_singulaerwerte(A=None, k: int | None = 10, groesse: float = 4.5):
     i = np.arange(1, len(s) + 1)
     k = len(s) if k is None else max(1, min(k, len(s)))
     anteil = np.cumsum(s ** 2) / np.sum(s ** 2)
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(groesse * 2.3, groesse * 0.95))
-    fig.subplots_adjust(left=0.06, right=0.985, bottom=0.23, top=0.82, wspace=0.16)
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(groesse * 1.6, groesse * 1.75))   # 7.2 × 7.9 Zoll: untereinander
+    fig.subplots_adjust(left=0.1, right=0.975, bottom=0.14, top=0.93, hspace=0.5)
     # links: Spektrum
     _style_2d(ax)
     ax.set_title("Singulärwerte σᵢ", loc="left", pad=14, **TITLE)
@@ -314,7 +325,9 @@ def plot_singulaerwerte(A=None, k: int | None = 10, groesse: float = 4.5):
     bx.set_ylim(unten, 1.006)
     bx.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     bx.set_xlabel("Anzahl behaltener Singulärwerte k")
+    ax.set_ylabel("σᵢ")
     bx.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
-    fig.text(0.06, 0.01, "● gefüllt = behalten (i ≤ k)    ○ offen = verworfen    ■ erstes k über der Schwelle "
-             "(gepunktet 90 %, gestrichelt 95 %)", fontsize=9.5, color=D.BODY, ha="left", va="bottom")
+    fig.text(0.03, 0.012, "● gefüllt = behalten (i ≤ k)    ○ offen = verworfen\n"
+             "■ erstes k über der Schwelle (gepunktet 90 %, gestrichelt 95 %)", fontsize=9, color=D.BODY,
+             ha="left", va="bottom", linespacing=1.5)
     return _finish(fig)

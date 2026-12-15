@@ -174,6 +174,8 @@ figs = {"abbildung": plot_svd_abbildung([[4, 4], [-3, 3]]), "kugel": plot_svd_ku
         "kompression": plot_bildkompression(), "spektrum": plot_singulaerwerte()}
 for name, fig in figs.items():
     check(isinstance(fig, Figure) and len(fig.axes) >= 1, f"{name}: Figure mit Achsen")
+for name, fig in figs.items():                                          # App-Karte: höchstens 7.5 Zoll breit
+    check(fig.get_figwidth() <= 7.5, f"{name}: Breite {fig.get_figwidth():.2f} Zoll <= 7.5")
 check(len(figs["abbildung"].axes) == 4 and len(figs["kugel"].axes) == 2, "vier Felder bzw. zwei 3D-Achsen")
 for A in ([[1, 1], [2, 2]], [[0, 0], [0, 0]], [[0, 1], [1, 0]]):        # singulär, Null, Spiegelung
     check(isinstance(plot_svd_abbildung(A), Figure), f"Abbildung rendert für {A}")
