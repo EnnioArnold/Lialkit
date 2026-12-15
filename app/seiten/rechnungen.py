@@ -318,6 +318,12 @@ def _f_wuerfel(w, d):
     return f_wuerfel(kante=parse_number(w["kante"]), decimal=d)
 
 
+def _job_f_wuerfel(w, q):
+    from lialkit.rechnen.homogen_3d import f_wuerfel
+    k = parse_number(w["kante"])
+    return _job("anim_luecken", "job_f_wuerfel", f_wuerfel(kante=k).seiten, k, quality=q)
+
+
 def _job_drehzentrum(w, q):
     c, pts = vektor(w["c"]), vektoren(w["P"])
     note = f"M = T(c)·A·T(−c), c = ({', '.join(fmt(v) for v in c.values)})"
@@ -356,7 +362,7 @@ ABBILDUNGEN_RAUM = [
     Rechnung(
         "F auf dem Würfel",
         [Feld("kante", "Kantenlänge", "6")], _f_wuerfel,
-        zeichne=lambda w: plots_raum.plot_f_wuerfel(kante=parse_number(w["kante"])),
+        zeichne=lambda w: plots_raum.plot_f_wuerfel(kante=parse_number(w["kante"])), anim=_job_f_wuerfel,
         hinweis="SW 7, Aufgabe 8: das F aus Aufgabe 6 auf allen sechs Würfelseiten."),
     Rechnung(
         "Abbildung um ein Zentrum",
@@ -404,6 +410,25 @@ def _senkrecht(w, d):
                      steps, [(f"b_{i}", v) for i, v in enumerate(basis, 1)], d)
 
 
+def _job_senkrecht(w, q):
+    from lialkit.rechnen.regression import senkrecht_zu_spaltenraum
+    A = _mat_oder_vektor(w["A"])
+    if not isinstance(A, Vector) or len(A) not in (2, 3) or A.is_zero():
+        return "Animiert wird ein Vektor a ≠ 0 der Ebene oder des Raums: b wird auf a projiziert."
+    b = senkrecht_zu_spaltenraum(A)[0]
+    return _job("anim", "job_from_vectors", "vec_proj", [b.values, A.values, [0] * len(A)],
+                ["b", "a", "0"], "a · b = 0 ⇒ die Projektion von b auf a ist der Nullvektor", quality=q)
+
+
+def _job_normalmatrix(w, q):
+    A = _mat_oder_vektor(w["A"])
+    A = Matrix([[x] for x in A.values]) if isinstance(A, Vector) else A
+    N = A.T @ A
+    note = "AᵀA: abhängige Spalten ⇒ det = 0, das Gitter fällt zusammen"
+    return _job_abbildung_quadratisch(N, q, note) if N.shape != (1, 1) else \
+        "AᵀA ist hier eine Zahl (1×1); animiert werden 2×2 und 3×3."
+
+
 def _normalmatrix(w, d):
     from lialkit.rechnen.regression import normalmatrix
     return normalmatrix(_mat_oder_vektor(w["A"]), decimal=d)
@@ -430,6 +455,17 @@ def _job_regressionsebene(w, q):
     return _job("anim_sw79", "job_regressionsebene", X, y, quality=q)
 
 
+def _job_pqm(w, q):
+    X, y = _beobachtungen(w["daten"])
+    if len(X[0]) == 2:
+        return _job("anim_sw79", "job_regressionsebene", X, y,
+                    "P projiziert y auf den Spaltenraum von X: ŷ = Py, Residuum e = Qy", quality=q)
+    if len(X[0]) == 1:
+        return _job("anim_regression", "job_regression", [(r[0], v) for r, v in zip(X, y)],
+                    "ŷ = Py liegt auf der Geraden, e = Qy ist der Abstand", quality=q)
+    return "Animiert wird die Projektion bei einer oder zwei Einflussgrössen (Gerade oder Ebene)."
+
+
 def _pqm(w, d):
     from lialkit.rechnen.multiple_regression import pruefe_pqm
     X, y = _beobachtungen(w["daten"])
@@ -448,11 +484,11 @@ PROJEKTION_RAUM = [
         hinweis="SW 8, Folien 13–17: p = Ax̂ mit x̂ = (AᵀA)⁻¹Aᵀb, Fehler e = b − p ⟂ C(A)."),
     Rechnung(
         "Vektoren mit Projektion 0",
-        [Feld("A", "a oder A", "2 2 1")], _senkrecht,
+        [Feld("A", "a oder A", "2 2 1")], _senkrecht, anim=_job_senkrecht,
         hinweis="SW 8, Aufgabe 2a: zu a = (2, 2, 1) gibt es zwei unabhängige solche b."),
     Rechnung(
         "Normalmatrix AᵀA",
-        [Feld("A", "A", "1 2; 2 4; 3 6")], _normalmatrix,
+        [Feld("A", "A", "1 2; 2 4; 3 6")], _normalmatrix, anim=_job_normalmatrix,
         hinweis="SW 8, Aufgabe 6: abhängige Spalten ⇒ AᵀA nicht invertierbar."),
     Rechnung(
         "Regressionsebene",
@@ -461,7 +497,7 @@ PROJEKTION_RAUM = [
         hinweis="SW 9, Folie 21 (Gewichtheber): y = b₀ + b₁x₁ + b₂x₂ als Ebene im Raum."),
     Rechnung(
         "P, Q, M prüfen",
-        [Feld("daten", "Beobachtungen (x₁, …, xₙ, y)", _GEWICHTHEBER)], _pqm,
+        [Feld("daten", "Beobachtungen (x₁, …, xₙ, y)", _GEWICHTHEBER)], _pqm, anim=_job_pqm,
         hinweis="SW 9: P = X(XᵀX)⁻¹Xᵀ, Q = I − P, M zentriert; symmetrisch und idempotent."),
 ]
 
@@ -478,6 +514,38 @@ def _plot_eigen(w):
     if A.shape == (3, 3):
         return plot_eigen_3d(A)
     return None, "Gezeichnet werden 2×2- und 3×3-Matrizen."
+
+
+def _job_charpoly(w, q):
+    r = eigen.charakteristisches_polynom(matrix(w["A"]))
+    return _job("anim_luecken", "job_charpoly", r.A, r.koeffizienten, r.tex, quality=q)
+
+
+def _job_eigenschaften(w, q):
+    A = matrix(w["A"])
+    if A.shape != (2, 2):
+        return "Die Eigenvektor-Animation zeigt 2×2-Matrizen; Aᵏ und A + cI haben dieselben Eigenvektoren."
+    return _job("anim_eigen", "job_from_eigen", A.rows, quality=q)
+
+
+def _job_aehnlich(w, q):
+    A = matrix(w["A"])
+    if A.shape != (2, 2):
+        return "Animiert wird eine diagonalisierbare 2×2-Matrix (A = VΛV⁻¹, ähnlich zu Λ)."
+    try:
+        return _job("anim", "job_from_diagonalisierung", A, quality=q)
+    except ValueError as exc:
+        return str(exc)
+
+
+def _job_markov(w, q):
+    r = diag.markov(matrix(w["A"]), vektor(w["x0"]))
+    return _job("anim_luecken", "job_markov", r.A, r.iterationen, r.stationaer, quality=q)
+
+
+def _job_produkt3(w, q):
+    from lialkit.grafik.anim_luecken import job_produkt3
+    return job_produkt3(matrix(w["A"]), matrix(w["B"]), quality=q, zahl=fmt)
 
 
 def _job_eigen(w, q):
@@ -531,12 +599,13 @@ EIGEN = [
     Rechnung(
         "Charakteristisches Polynom",
         [Feld("A", "A", "2 1; 1 2")],
-        lambda w, d: eigen.charakteristisches_polynom(matrix(w["A"]), decimal=d),
+        lambda w, d: eigen.charakteristisches_polynom(matrix(w["A"]), decimal=d), anim=_job_charpoly,
         hinweis="SW 10: p(λ) = det(A − λI)."),
     Rechnung(
         "Eigenschaften",
         [Feld("A", "A", "2 1; 1 2"), Feld("k", "Potenz k", "2"), Feld("c", "Verschiebung c", "1")],
         lambda w, d: eigen.eigenwert_eigenschaften(matrix(w["A"]), _ganz(w["k"], "k"), parse_number(w["c"]), decimal=d),
+        anim=_job_eigenschaften,
         hinweis="SW 10: Aᵏ hat λᵏ, A + cI hat λ + c, A⁻¹ hat 1/λ; Spur = Σλ, det = Πλ."),
     Rechnung(
         "Spektralzerlegung",
@@ -615,6 +684,7 @@ DIAGONALISIERUNG = [
         [Feld("A", "A", "2 1; 6 1"), Feld("B", "B", "4 0; 0 -1"),
          Feld("M", "M (optional)", "", hilfe="Mit M wird MB = AM geprüft.")],
         lambda w, d: diag.aehnlich(matrix(w["A"]), matrix(w["B"]), _optional(w["M"], matrix), decimal=d),
+        anim=_job_aehnlich,
         hinweis="SW 11, Folie 17: B = M⁻¹AM; ähnliche Matrizen haben gleiche Spur, "
                 "Determinante und Eigenwerte."),
     Rechnung(
@@ -626,13 +696,14 @@ DIAGONALISIERUNG = [
     Rechnung(
         "Markov (PageRank)",
         [Feld("A", "A (Spalten summieren zu 1)", _markov_A()), Feld("x0", "x₀", "1 0 0 0")],
-        lambda w, d: diag.markov(matrix(w["A"]), vektor(w["x0"]), decimal=d),
+        lambda w, d: diag.markov(matrix(w["A"]), vektor(w["x0"]), decimal=d), anim=_job_markov,
         hinweis="SW 11, Folie 26: xₖ₊₁ = Axₖ strebt gegen den stationären Vektor (A − I)x = 0.",
         dezimal=True),
     Rechnung(
         "Matrixprodukt auf drei Arten",
         [Feld("A", "A", "1 2; 3 4"), Feld("B", "B", "5 6; 7 8")],
         lambda w, d: diag.matrixprodukt_drei_arten(matrix(w["A"]), matrix(w["B"]), decimal=d),
+        anim=_job_produkt3,
         hinweis="SW 11: Zeile mal Spalte, Spaltenkombinationen und Summe von Spalte mal Zeile."),
 ]
 
@@ -660,6 +731,11 @@ def _job_svd(w, q):
     return _job("anim", "job_from_svd", A, quality=q)
 
 
+def _job_kompression(w, q):
+    ks = [_ganz(str(k), "k") for k in zahlen(w["ks"])]
+    return _job("anim_luecken", "job_kompression", _ganz(w["m"], "m"), _ganz(w["n"], "n"), ks, quality=q)
+
+
 def _plot_kompression(w):
     from lialkit.grafik.plots_svd import plot_bildkompression
     ks = tuple(_ganz(str(k), "k") for k in zahlen(w["ks"]))
@@ -678,6 +754,6 @@ SVD = [
         [Feld("m", "m (Zeilen)", "49"), Feld("n", "n (Spalten)", "83"), Feld("r", "r (Rang)", "10"),
          Feld("ks", "k für die Zeichnung", "5 10 15 20 25")],
         lambda w, d: svd.bildkompression(_ganz(w["m"], "m"), _ganz(w["n"], "n"), _ganz(w["r"], "r"), decimal=d),
-        zeichne=_plot_kompression,
+        zeichne=_plot_kompression, anim=_job_kompression,
         hinweis="SW 12, Folie 8: (m + 1 + n)·r statt m·n Werte."),
 ]
