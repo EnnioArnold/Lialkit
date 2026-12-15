@@ -169,6 +169,26 @@ try:
     check(False, "Kreisbild nur 2×2")
 except ValueError:
     pass
+from matplotlib.figure import Figure
+figs = {"abbildung": plot_svd_abbildung([[4, 4], [-3, 3]]), "kugel": plot_svd_kugel([[3, 1, 0], [1, 2, 1], [0, 1, 1]]),
+        "kompression": plot_bildkompression(), "spektrum": plot_singulaerwerte()}
+for name, fig in figs.items():
+    check(isinstance(fig, Figure) and len(fig.axes) >= 1, f"{name}: Figure mit Achsen")
+check(len(figs["abbildung"].axes) == 4 and len(figs["kugel"].axes) == 2, "vier Felder bzw. zwei 3D-Achsen")
+for A in ([[1, 1], [2, 2]], [[0, 0], [0, 0]], [[0, 1], [1, 0]]):        # singulär, Null, Spiegelung
+    check(isinstance(plot_svd_abbildung(A), Figure), f"Abbildung rendert für {A}")
+check(isinstance(plot_svd_kugel([[1, 0, 0], [0, 1, 0], [0, 0, 0]]), Figure), "Kugel mit Rang 2 rendert")
+check(plot_svd_abbildung([[4, 4], [-3, 3]], titel="Test", groesse=2.5)._suptitle.get_text() == "Test", "Titel-Argument")
+fig = plot_bildkompression(np.random.default_rng(1).random((6, 9)), ks=(1, 3, 20), groesse=2.0)
+check(isinstance(fig, Figure), "Kompression: eigenes Bild, k grösser als Rang")
+check(isinstance(plot_singulaerwerte([[1, 2], [2, 1]], k=1), Figure) and isinstance(plot_singulaerwerte(k=None), Figure),
+      "Spektrum: kleine Matrix, k = 1 / None")
+for bad in (lambda: plot_svd_kugel([[1, 2], [3, 4]]), lambda: plot_svd_abbildung([[1, 2], [3, 4], [5, 6]])):
+    try:
+        bad()
+        check(False, "ungültige Grösse abgelehnt")
+    except ValueError:
+        pass
 
 print("FEHLER:" if FAILS else "Alles grün.", len(FAILS))
 sys.exit(1 if FAILS else 0)
