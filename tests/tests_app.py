@@ -196,13 +196,13 @@ def test_week7_8():
         v.set_dim(0)                                         # zwei Einträge
         v.fields[0][0].setText("4"); v.fields[0][1].setText("3")
         v.fields[1][0].setText("1"); v.fields[1][1].setText("5")
-        for name, key in (("Länge (Norm)", "laenge"), ("Normieren", "normieren"),
-                          ("Skalarprodukt mit Winkel und Projektion", "skalarprodukt")):
+        for name, key, scene in (("Länge (Norm)", "laenge", "norm"), ("Normieren", "normieren", "norm"),
+                                 ("Skalarprodukt mit Winkel und Projektion", "skalarprodukt", "vec_proj")):
             v.set_op(name)
             assert v.op == key
             v.compute()
             assert v.figure(False) is not None
-            assert isinstance(v.build_job("full", "Schnell"), str)      # ohne Animation, mit Erklärung
+            assert v.build_job("full", "Schnell").scene == scene
         # Abbildungen: Orthogonal prüfen und Um Zentrum
         w.set_page(3)
         m = w.page_maps

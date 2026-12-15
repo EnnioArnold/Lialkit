@@ -2228,6 +2228,12 @@ class MethodsPage(QWidget):
         if self.method == "det" and self.size == 3:
             from lialkit.grafik.anim_3d import job_from_determinante
             return job_from_determinante(self.matrix(), quality=quality)
+        if self.method == "det" and self.size == 2:
+            from lialkit.rechnen.determinant import det as _det
+            A2 = self.matrix()
+            note = f"|det A| = {fmt(abs(_det(A2).value), self.decimal)}: so viel Fläche hat das Bild des Quadrats"
+            return gauss_anim.job_from_abbildung(A2.rows, [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)], note,
+                                                 quality=quality)
         if self.method == "det":
             return ("Die Determinante entsteht ohne Zwischenmatrizen — "
                     "Sarrus und Laplace rechnen in einer Summe. Anschaulich "
@@ -3376,11 +3382,30 @@ class VectorsPage(QWidget):
         """
         from lialkit.rechnen.vectors import angle, dot, spat
 
-        if self.op in ("add", "position", "scale", "skalarprodukt", "laenge",
-                       "normieren"):
-            return ("Für diese Rechnung gibt es keine Animation — "
-                    "»Zeichnen« zeigt das Bild.")
         u, v, w = self.vectors()
+        from lialkit.grafik.anim_linkomb import job_from_linearkombination
+        if self.op == "add":
+            return job_from_linearkombination([u.values, v.values], [1, 1], ["u", "v"],
+                                              "u + v: v an die Spitze von u hängen", quality=quality)
+        if self.op == "position":       # u = A, v = B
+            return job_from_linearkombination([u.values, v.values], [-1, 1], ["OA", "OB"],
+                                              "AB = OB − OA", quality=quality)
+        if self.op == "scale":
+            k = self.scalar()
+            return job_from_linearkombination([u.values], [k], ["u"],
+                                              f"k · u mit k = {fmt(k, self.decimal)}", quality=quality)
+        if self.op in ("laenge", "normieren"):
+            if self.op == "normieren" and u.is_zero():
+                return "Den Nullvektor kann man nicht normieren — er hat keine Richtung."
+            note = f"|a| = {fmt(u.norm(), self.decimal)}"
+            if self.dim == 2:
+                from lialkit.grafik.anim_luecken import job_norm
+                return job_norm(u.values, self.op == "normieren", quality=quality)
+            # Im Raum: a als Kombination von e₁, e₂, e₃, die Länge steht in der Notiz.
+            E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+            return job_from_linearkombination(E, list(u.values), ["e_1", "e_2", "e_3"],
+                                              note, quality=quality)
+        # Skalarprodukt mit Winkel und Projektion: wie die Projektion unten
         if self.op == "dot":
             note = f"u · v = {fmt(dot(u, v).value, self.decimal)}"
             return gauss_anim.job_from_vectors(
@@ -4215,6 +4240,9 @@ class RegressionPage(QWidget):
         """Gerade mit Fehlerquadraten; bei drei Punkten die Projektion auf C(A); multiple: Ebene."""
         if self.op == "multi":
             X, y = parse_multi_data(self.multi_edit.text())
+            if len(X[0]) == 1:
+                from lialkit.grafik.anim_regression import job_regression
+                return job_regression([(r[0], v) for r, v in zip(X, y)], quality=quality)
             if len(X[0]) != 2:
                 return "Die Regressionsebene gibt es bei genau zwei Einflussgrössen."
             from lialkit.grafik.anim_sw79 import job_regressionsebene
