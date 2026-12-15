@@ -837,6 +837,76 @@ _add(Exercise(
     "v₃ = 1/3 (2, −2, −1). " + _FOLIE))
 
 
+# -- Semesterwoche 13: Singulärwertzerlegung II, PCA, Pseudoinverse -----------
+# Blatt »lial-sw-14-uebungen« im Ordner Week 13 (Titelblatt: Semesterwoche 14, die
+# Folien nennen noch »Semesterwoche 12«). Es liegt keine Musterlösung vor: die
+# Ergebnisse unten hat das Kit gerechnet (Folienwerte nur, wo die Folien sie nennen).
+
+_BAKTERIEN = [[0, 0], [1, 1], [1, 2], [2, 1], [2, 3], [3, 2], [3, 4], [4, 3], [4, 4], [5, 5]]
+_KEINE_LOESUNG = "Keine Musterlösung vorhanden; Ergebnis vom Kit gerechnet. "
+
+_add(Exercise(
+    "SW13.1", "SW13", "Zentrierte Datenmatrix X = MX̃ (10 Bakterien)",
+    "Mit M = I − (1/10)11ᵀ zeigen, dass X = MX̃ die zentrierte Datenmatrix ist (Grösse und Gewicht von "
+    "10 Bakterien). Was steht in den Spalten von (1/10)11ᵀX̃?",
+    {"X": _m(_BAKTERIEN)}, "pca_zentrierung",
+    _KEINE_LOESUNG + "In jeder Spalte steht der Mittelwert der Spalte von X̃, zehnmal untereinander: "
+    "Schwerpunkt (2.5, 2.5)."))
+
+_add(Exercise(
+    "SW13.2", "SW13", "Kovarianzmatrix C = XᵀX/(10−1)",
+    "Für die zentrierte Datenmatrix X aus Aufgabe 1 die Kovarianzmatrix C = XᵀX/(m−1) bestimmen und deuten.",
+    {"X": _m(_BAKTERIEN)}, "pca_kovarianz",
+    _KEINE_LOESUNG + "C = (5/2 13/6; 13/6 5/2), so steht sie auf dem Blatt in Aufgabe 3."))
+
+_add(Exercise(
+    "SW13.3", "SW13", "Eigenwertzerlegung der Kovarianzmatrix C = VΛVᵀ",
+    "Die symmetrische Kovarianzmatrix C = (5/2 13/6; 13/6 5/2) diagonalisieren: C = VΛVᵀ mit orthonormalen "
+    "Eigenvektoren.",
+    {"A": _m([["5/2", "13/6"], ["13/6", "5/2"]])}, "eigen_symmetrisch",
+    _KEINE_LOESUNG + "λ₁ = 14/3, λ₂ = 1/3; v₁ = 1/√2 (1, 1), v₂ = 1/√2 (1, −1)."))
+
+_add(Exercise(
+    "SW13.4", "SW13", "SVD der zentrierten Datenmatrix und PCA",
+    "Für die zentrierte Datenmatrix X (Xᵀ gegeben, 10 Samples) die SVD X = UΣVᵀ bestimmen: Σ aus dem "
+    "Eigenwertproblem XᵀX/(m−1) = VΣ²Vᵀ/(m−1), V aus den Eigenvektoren, U = XVΣ⁻¹.",
+    {"X": _m(_BAKTERIEN)}, "pca_svd",
+    _KEINE_LOESUNG + "σ₁ = √42 = 6.4807, σ₂ = √3 = 1.7321, also λ = σ²/9 = 14/3 und 1/3 wie in Aufgabe 3. "
+    "Erste Hauptkomponente: 93.3 % der Varianz."))
+
+_add(Exercise(
+    "SW13.5", "SW13", "Moore-Penrose-Inverse von A = (1; 2)",
+    "Zeigen, dass die Moore-Penrose-Inverse A⁺ von A = (1; 2) die Matrix (1/5 2/5) ist.",
+    {"A": _m([[1], [2]])}, "pinv",
+    _KEINE_LOESUNG + "Spalten linear unabhängig, also A⁺ = (AᵀA)⁻¹Aᵀ = (1/5)(1 2); alle vier Bedingungen erfüllt."))
+
+_add(Exercise(
+    "SW13.6", "SW13", "Pseudoinverse als Grenzwert",
+    "Mit A⁺ = lim_{δ²→0} (AᵀA + δ²I)⁻¹Aᵀ die Pseudoinverse von A = (1 1; 2 2) bestimmen.",
+    {"A": _m([[1, 1], [2, 2]])}, "pinv_grenzwert",
+    _KEINE_LOESUNG + "A⁺ = (1/10)(1 2; 1 2) = Aᵀ/10, denn σ₁² = 10 und Rang 1."))
+
+_add(Exercise(
+    "SW13.F5", "SW13", "Warum haben uₖvₖᵀ den Rang 1?",
+    "Frage aus den Folien (Folie 5): Die Matrizen uₖvₖᵀ haben alle den Rang 1 (warum?).",
+    {}, "frage",
+    "Frage aus den Folien, nicht auf dem Übungsblatt: dafür keine Musterlösung vorhanden. "
+    "Hinweis: jede Spalte von uₖvₖᵀ ist ein Vielfaches von uₖ (Faktor = Eintrag von vₖ)."))
+
+_add(Exercise(
+    "SW13.F8", "SW13", "Kompakte SVD von A = (1 1; −1 −1) (Folie 8)",
+    "Die normale und die kompakte SVD von A = (1 1; −1 −1) angeben.",
+    {"A": _m([[1, 1], [-1, -1]])}, "kompakt_svd",
+    "Beispiel der Folie: σ₁ = 2, Rang 1, U_r 2×1, Σ_r 1×1, V_r 2×1. Die Folie wählt u₁ = (−1, 1)/√2, "
+    "v₁ = (−1, −1)/√2; das Kit setzt das erste v-Element positiv (Vorzeichen gemeinsam umkehrbar)."))
+
+_add(Exercise(
+    "SW13.F20", "SW13", "Pseudoinverse von A = (1 1; −1 −1) (Folie 20)",
+    "Die Moore-Penrose-Pseudoinverse von A = (1 1; −1 −1) über die SVD berechnen.",
+    {"A": _m([[1, 1], [-1, -1]])}, "pinv",
+    "Beispiel der Folie: A⁺ = VΣ⁺Uᵀ = 1/4 (1 −1; 1 −1)."))
+
+
 # ==========================================================================
 # Zugriff
 # ==========================================================================
@@ -966,6 +1036,10 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
     if ex.method == "rechenregeln":
         return _rechenregeln(ex, decimal)
 
+    if ex.method in ("pca_zentrierung", "pca_kovarianz", "pca_svd", "pinv", "pinv_grenzwert", "kompakt_svd",
+                     "eigen_symmetrisch"):
+        return _sw13(ex, decimal)
+
     if ex.method in ("beweis", "frage"):
         raise ValueError(
             "Das ist eine Beweis- bzw. Verständnisaufgabe ohne Musterlösung; "
@@ -984,6 +1058,25 @@ def loese(key: str, weg: bool = True, decimal: bool = False):
         return _sw11(ex, decimal)
 
     raise ValueError(f"Für '{ex.method}' gibt es noch keinen Rechenweg")
+
+
+def _sw13(ex: Exercise, decimal: bool):
+    """SW 13: Zentrierung, Kovarianz, PCA, kompakte SVD, Pseudoinverse."""
+    from ..rechnen import pca
+    d, m = ex.data, ex.method
+    if m == "pca_zentrierung":
+        return pca.zentrierte_datenmatrix(d["X"], decimal)
+    if m == "pca_kovarianz":
+        return pca.kovarianzmatrix(d["X"], decimal=decimal)
+    if m == "pca_svd":
+        return pca.hauptkomponentenanalyse(d["X"], decimal=decimal)
+    if m == "kompakt_svd":
+        return pca.reduzierte_svd(d["A"], decimal)
+    if m == "eigen_symmetrisch":
+        return pca.eigenwertzerlegung_symmetrisch(d["A"], decimal)
+    if m == "pinv_grenzwert":
+        return pca.pseudoinverse_grenzwert(d["A"], decimal)
+    return pca.pseudoinverse(d["A"], decimal)
 
 
 def _sw11(ex: Exercise, decimal: bool):

@@ -4809,6 +4809,7 @@ NAV = [
     ("SW 10 · Eigenwerte", [("Eigenwerte", "eigen")]),
     ("SW 11 · Diagonalisierung", [("Diagonalisierung", "diag")]),
     ("SW 12 · Singulärwertzerlegung", [("SVD", "svd")]),
+    ("SW 13 · PCA & Pseudoinverse", [("PCA", "pca"), ("Pseudoinverse", "pca:Pseudoinverse")]),
     ("Üben", [("Aufgaben", "aufgaben")]),
 ]
 NAV_FLAT = [e for _, entries in NAV for e in entries]
@@ -5208,10 +5209,13 @@ class MainWindow(QMainWindow):
                                      "A = UΣVᵀ: Drehung, Streckung, Drehung — und Bilder komprimieren.",
                                      R.SVD)
         self.page_aufgaben = AufgabenSeite(self)
+        self.page_pca = RechnerSeite(self, "SW 13", "PCA & Pseudoinverse",
+                                     "Daten zentrieren, Kovarianz, Hauptachsen, kompakte SVD und "
+                                     "die Moore-Penrose-Pseudoinverse.", R.PCA_SEITE)
         self.pages = ["page_methods", "page_vectors", "page_maps", "page_regression",
                       "page_start", "page_gauss_raum", "page_vektoren_raum",
                       "page_abbildungen_raum", "page_projektion_raum", "page_eigen",
-                      "page_diag", "page_svd", "page_aufgaben"]
+                      "page_diag", "page_svd", "page_aufgaben", "page_pca"]
         for name in self.pages:
             page = getattr(self, name)
             holder = QScrollArea()

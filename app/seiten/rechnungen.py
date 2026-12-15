@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from lialkit.rechnen.core import Matrix, Vector, fmt, parse_number
 from lialkit.rechnen.render import Result, Step
-from lialkit.rechnen import diagonalisierung as diag, eigen, svd
+from lialkit.rechnen import diagonalisierung as diag, eigen, pca, svd
 from lialkit.grafik import plots_3d, plots_eigen, plots_raum
 
 from .rechner import Feld, Rechnung, matrix, vektor, vektoren, zahlen
@@ -680,4 +680,96 @@ SVD = [
         lambda w, d: svd.bildkompression(_ganz(w["m"], "m"), _ganz(w["n"], "n"), _ganz(w["r"], "r"), decimal=d),
         zeichne=_plot_kompression,
         hinweis="SW 12, Folie 8: (m + 1 + n)·r statt m·n Werte."),
+]
+
+
+# ==========================================================================
+# SW 13: Singulärwertzerlegung II, PCA, Pseudoinverse
+# ==========================================================================
+
+_BAKTERIEN = "0 0; 1 1; 1 2; 2 1; 2 3; 3 2; 3 4; 4 3; 4 4; 5 5"
+
+
+def _np(M: Matrix):
+    import numpy as np
+    return np.array([[float(x) for x in r] for r in M.rows])
+
+
+def _zeichne_pca(fn_namen):
+    """Zeichnungen aus plots_pca; sie gibt es nur für zwei Variablen (Ebene)."""
+    def zeichne(w):
+        from lialkit.grafik import plots_pca as P
+        X = matrix(w["X"])
+        if X.n != 2:
+            return None, "Gezeichnet werden Daten mit zwei Variablen (zwei Spalten)."
+        Z = _np(pca.zentrierte_datenmatrix(X).X)
+        figs = []
+        for name in fn_namen:
+            if name == "zentrierung":
+                figs.append(P.plot_pca_zentrierung(_np(X)))
+            elif name == "hauptachsen":
+                figs.append(P.plot_pca_hauptachsen(Z))
+            elif name == "projektion":
+                figs.append(P.plot_pca_projektion(Z, k=1))
+            elif name == "scores":
+                figs.append(P.plot_pca_scores(Z))
+        return figs, "Rohdaten, Schwerpunkt und zentrierte Daten." if fn_namen == ["zentrierung"] else \
+            "Hauptachsen vᵢ (Länge √λᵢ), Projektion auf die erste Hauptachse, Scores im Hauptachsensystem."
+    return zeichne
+
+
+def _plot_pseudoinverse(w):
+    from lialkit.grafik import plots_pca as P
+    A = matrix(w["A"])
+    if A.shape != (2, 2):
+        return None, "Gezeichnet wird eine 2×2-Matrix: Einheitskreis unter A und unter A⁺."
+    return P.plot_pseudoinverse(_np(A)), "Links: Bild des Einheitskreises unter A, rechts unter A⁺."
+
+
+PCA_SEITE = [
+    Rechnung(
+        "Zentrierte Datenmatrix",
+        [Feld("X", "X̃ (Samples in Zeilen, Variablen in Spalten)", _BAKTERIEN)],
+        lambda w, d: pca.zentrierte_datenmatrix(matrix(w["X"]), decimal=d),
+        zeichne=_zeichne_pca(["zentrierung"]),
+        hinweis="SW 13, Folie 12: X = MX̃ mit M = I − (1/m)11ᵀ; (1/m)11ᵀX̃ enthält die Spaltenmittelwerte."),
+    Rechnung(
+        "Kovarianzmatrix",
+        [Feld("X", "X̃ (nicht zentriert)", _BAKTERIEN)],
+        lambda w, d: pca.kovarianzmatrix(matrix(w["X"]), decimal=d),
+        zeichne=_zeichne_pca(["hauptachsen"]),
+        hinweis="SW 13, Folie 13: C = XᵀX/(m−1); Diagonale = Varianzen, daneben Kovarianzen."),
+    Rechnung(
+        "Hauptkomponentenanalyse",
+        [Feld("X", "X̃ (nicht zentriert)", _BAKTERIEN), Feld("k", "k (Hauptkomponenten, leer = ≥ 90 %)", "")],
+        lambda w, d: pca.hauptkomponentenanalyse(
+            matrix(w["X"]), k=_optional(w["k"], lambda t: _ganz(t, "k")), decimal=d),
+        zeichne=_zeichne_pca(["hauptachsen", "projektion", "scores"]),
+        hinweis="SW 13, Folien 16, 17: C = VΛVᵀ oder X = UΣVᵀ mit λᵢ = σᵢ²/(m−1); Scores UΣ = XV."),
+    Rechnung(
+        "Eigenwertzerlegung C = VΛVᵀ",
+        [Feld("A", "C (symmetrisch)", "5/2 13/6; 13/6 5/2")],
+        lambda w, d: pca.eigenwertzerlegung_symmetrisch(matrix(w["A"]), decimal=d),
+        hinweis="SW 13, Folie 16: orthonormale Eigenvektoren von C sind die Hauptachsen."),
+    Rechnung(
+        "Kompakte SVD",
+        [Feld("A", "A (m×n)", "1 1; -1 -1")],
+        lambda w, d: pca.reduzierte_svd(matrix(w["A"]), decimal=d),
+        hinweis="SW 13, Folien 7, 8: A = UᵣΣᵣVᵣᵀ, nur die r Singulärwerte ungleich 0."),
+    Rechnung(
+        "Pseudoinverse",
+        [Feld("A", "A (m×n)", "1 1; -1 -1")],
+        lambda w, d: pca.pseudoinverse(matrix(w["A"]), decimal=d),
+        zeichne=_plot_pseudoinverse,
+        hinweis="SW 13, Folien 19 bis 21: A⁺ = VΣ⁺Uᵀ; AA⁺A = A, A⁺AA⁺ = A⁺, AA⁺ und A⁺A symmetrisch."),
+    Rechnung(
+        "Pseudoinverse als Grenzwert",
+        [Feld("A", "A (m×n)", "1 1; 2 2")],
+        lambda w, d: pca.pseudoinverse_grenzwert(matrix(w["A"]), decimal=d),
+        hinweis="SW 13, Blatt Aufgabe 6: A⁺ = lim (AᵀA + δ²I)⁻¹Aᵀ für δ² → 0."),
+    Rechnung(
+        "Regression mit Pseudoinverse",
+        [Feld("X", "X (Designmatrix, erste Spalte 1)", "1 0; 1 1; 1 2"), Feld("y", "y", "1 2 4")],
+        lambda w, d: pca.regression_pseudoinverse(matrix(w["X"]), zahlen(w["y"]), decimal=d),
+        hinweis="SW 13, Folie 21: b̂ = (XᵀX)⁺Xᵀy, auch wenn XᵀX nicht invertierbar ist."),
 ]

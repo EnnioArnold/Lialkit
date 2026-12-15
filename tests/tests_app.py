@@ -274,7 +274,7 @@ def test_rechner_seiten():
         w.resize(1360, 900)
         w.show()
         for name in ("page_gauss_raum", "page_vektoren_raum", "page_abbildungen_raum",
-                     "page_projektion_raum", "page_eigen", "page_diag", "page_svd"):
+                     "page_projektion_raum", "page_eigen", "page_diag", "page_svd", "page_pca"):
             page = getattr(w, name)
             for r in page.rechnungen:
                 page.set_op(r.name)

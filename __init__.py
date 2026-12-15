@@ -27,6 +27,8 @@ Kurzübersicht
     mehrfachregression(X, y)    # mehrere Einflussgrössen, P, Q, R² (SW 9)
     eigenwerte([[2, 1], [1, 2]])          # λ1 = 3, λ2 = 1 mit Eigenvektoren (SW 10)
     spektralzerlegung([[1, 3], [3, 1]])   # A = VΛVᵀ = Σ λi xi xiᵀ (SW 10)
+    hauptkomponentenanalyse(X)  # PCA: zentrieren, C, Hauptachsen, Scores (SW 13)
+    pseudoinverse(A)            # Moore-Penrose A⁺ = VΣ⁺Uᵀ mit Probe (SW 13)
     positiv_definit(A)          # Pivots, Determinanten, Eigenwerte, xᵀAx (SW 11)
     diagonalisieren(A)          # A = VΛV⁻¹, sonst Jordan-Form (SW 11)
     potenz(A, 100)              # Aᵏ = VΛᵏV⁻¹, uₖ = Aᵏu₀ (SW 11)
@@ -105,6 +107,11 @@ from .grafik.plots_diagonalisierung import (plot_diagonalisierung, plot_potenzfo
                                             plot_quadratische_form, plot_quadratische_form_3d)
 from .rechnen.svd import (KompressionResult, SVDResult, bildkompression,
                           rang_k_approximation, singulaerwertzerlegung, svd, testbild)
+from .rechnen.pca import (GrenzwertResult, KovarianzResult, PCAResult, PseudoinverseResult,
+                          ReduzierteSVDResult, ZentrierungResult, eigenwertzerlegung_symmetrisch,
+                          hauptkomponentenanalyse, kovarianzmatrix, pca, pseudoinverse,
+                          pseudoinverse_grenzwert, reduzierte_svd, regression_pseudoinverse,
+                          zentrierende_matrix, zentrierte_datenmatrix)
 from .grafik.plots_svd import (plot_bildkompression, plot_singulaerwerte, plot_svd_abbildung,
                                plot_svd_kugel)
 from .grafik.plots_3d import (plot_abbildung_3d, plot_determinante, plot_gauss_ebenen,
@@ -206,6 +213,11 @@ __all__ = [
     "singulaerwertzerlegung", "svd", "bildkompression", "rang_k_approximation", "testbild",
     "SVDResult", "KompressionResult",
     "plot_svd_abbildung", "plot_svd_kugel", "plot_bildkompression", "plot_singulaerwerte",
+    # Singulärwertzerlegung II, PCA, Pseudoinverse (SW 13)
+    "zentrierende_matrix", "zentrierte_datenmatrix", "kovarianzmatrix", "hauptkomponentenanalyse",
+    "pca", "reduzierte_svd", "pseudoinverse", "pseudoinverse_grenzwert", "regression_pseudoinverse",
+    "eigenwertzerlegung_symmetrisch", "ZentrierungResult", "KovarianzResult", "PCAResult",
+    "ReduzierteSVDResult", "PseudoinverseResult", "GrenzwertResult",
     # Zeichnen
     "plot_mehrfachregression", "plot_skalarprodukt", "plot_regression", "plot_abbildung", "plot_basiswechsel", "plot_rotationsreihe",
     "plot_vectors", "plot_spat", "plot_line", "plot_plane",
@@ -250,6 +262,8 @@ def info() -> str:
         "  positiv_definit, quadratische_form, diagonalisieren, aehnlich, potenz, markov,",
         "  matrixprodukt_drei_arten (SW 11: Diagonalisierung, Jordan-Form, Aᵏ, Markov)",
         "  singulaerwertzerlegung (svd), bildkompression, rang_k_approximation (SW 12: SVD)",
+        "  zentrierte_datenmatrix, kovarianzmatrix, hauptkomponentenanalyse (pca), reduzierte_svd,",
+        "  pseudoinverse, pseudoinverse_grenzwert, regression_pseudoinverse (SW 13: PCA, A⁺)",
         "",
         "Zeichnen:",
         "  plot_vectors, plot_spat, plot_line, plot_plane, plot_transformation",

@@ -134,6 +134,8 @@ def _rationale_nullstelle(p):
         return Fraction(0)
     nenner = math.lcm(*[c.denominator for c in p])
     ganz = [int(c * nenner) for c in p]
+    if max(abs(ganz[0]), abs(ganz[-1])) > 10 ** 7:    # shortcut: Teilersuche wäre zu langsam, weiter mit Gleitkomma
+        return None
     for q in _teiler(ganz[0]):
         for d in _teiler(ganz[-1]):
             for r in (Fraction(d, q), Fraction(-d, q)):

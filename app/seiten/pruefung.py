@@ -369,6 +369,55 @@ def _kompression(w):
             WCheck("m·n Werte", f"{m}*{n}", [float(m * n)])]
 
 
+def _zentrierung(w):
+    from lialkit.rechnen import pca
+    X = matrix(w["X"])
+    return [WCheck("Mittelwerte x̄", f"N[Mean[{lit(X)}]]", flach(pca.zentrierte_datenmatrix(X).mittel))]
+
+
+def _kovarianz(w):
+    from lialkit.rechnen import pca
+    X = matrix(w["X"])
+    return [WCheck("Kovarianzmatrix C", f"N[Flatten[Covariance[{lit(X)}]]]",
+                   flach(pca.kovarianzmatrix(X).C))]
+
+
+def _pca(w):
+    from lialkit.rechnen import pca
+    X = matrix(w["X"])
+    res = pca.hauptkomponentenanalyse(X)
+    return [WCheck("Kovarianzmatrix C", f"N[Flatten[Covariance[{lit(X)}]]]", flach(res.C)),
+            WCheck("Varianzen λᵢ (Eigenwerte von C)", f"N[Eigenvalues[{lit(res.C)}]]", flach(res.lam), sort=True)]
+
+
+def _eigen_sym(w):
+    from lialkit.rechnen import pca
+    C = matrix(w["A"])
+    res = pca.eigenwertzerlegung_symmetrisch(C)
+    return [WCheck("Eigenwerte λᵢ", f"N[Eigenvalues[{lit(C)}]]", flach(res.sigma[:res.r]), sort=True)]
+
+
+def _kompakt(w):
+    from lialkit.rechnen import pca
+    A = matrix(w["A"])
+    res = pca.reduzierte_svd(A)
+    return [WCheck("Singulärwerte σᵢ", f"N[SingularValueList[{lit(A)}]]", flach(res.svd.sigma[:res.r]), sort=True),
+            WCheck("Rang r", f"MatrixRank[{lit(A)}]", [float(res.r)])]
+
+
+def _pinv(w):
+    from lialkit.rechnen import pca
+    A = matrix(w["A"])
+    return [WCheck("Pseudoinverse A⁺", f"N[Flatten[PseudoInverse[{lit(A)}]]]", flach(pca.pseudoinverse(A).P))]
+
+
+def _pinv_regression(w):
+    from lialkit.rechnen import pca
+    X, y = matrix(w["X"]), zahlen(w["y"])
+    return [WCheck("Parametervektor b̂", f"N[PseudoInverse[{lit(X)}].{lit(y)}]",
+                   flach(pca.regression_pseudoinverse(X, y).b))]
+
+
 PRUEFUNGEN = {
     "Drei Ebenen schneiden": _gauss_ebenen,
     "Linearkombination": _linearkombination,
@@ -397,6 +446,14 @@ PRUEFUNGEN = {
     "Matrixprodukt auf drei Arten": _drei_arten,
     "Singulärwertzerlegung": _svd,
     "Bildkompression": _kompression,
+    "Zentrierte Datenmatrix": _zentrierung,
+    "Kovarianzmatrix": _kovarianz,
+    "Hauptkomponentenanalyse": _pca,
+    "Eigenwertzerlegung C = VΛVᵀ": _eigen_sym,
+    "Kompakte SVD": _kompakt,
+    "Pseudoinverse": _pinv,
+    "Pseudoinverse als Grenzwert": _pinv,
+    "Regression mit Pseudoinverse": _pinv_regression,
 }
 # Ohne Prüfung bleiben »F auf dem Würfel« (reine Geometrie, kein Wolfram-Ausdruck).
 
