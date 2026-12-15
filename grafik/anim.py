@@ -1173,6 +1173,10 @@ _neue_szenen("posdef", {"posdef": 5}, posdef="PosDefScene")
 _neue_szenen("regression", {"regr_gerade": 12}, regr_gerade="RegressionGeradeScene")
 _neue_szenen("spiegel", {"spiegel": 9}, spiegel="SpiegelScene")
 _neue_szenen("potenz", {"potenz": 9}, potenz="PotenzScene")
+_neue_szenen("luecken", {"norm": 9, "f_wuerfel": 8, "charpoly": 6, "markov": 16, "produkt3": 30,
+                        "kompression": 9},
+             norm="NormScene", f_wuerfel="FWuerfelScene", charpoly="CharPolyScene", markov="MarkovScene",
+             produkt3="Produkt3Scene", kompression="KompressionScene")
 _neue_szenen("linkomb", {"linkomb": 12, "linkomb_3d": 12},
              linkomb="LinKombScene", linkomb_3d="LinKomb3DScene")
 
