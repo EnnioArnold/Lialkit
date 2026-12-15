@@ -55,6 +55,12 @@ check(isinstance(P.plot_pca_hauptachsen(Matrix([[1, 2], [2, 4], [3, 5], [4, 9]])
 check(isinstance(P.plot_pca_hauptachsen([[1, 1], [2, 2], [3, 3]]), Figure), "kollineare Daten (λ₂ = 0)")
 check(sorted(P.__all__) == sorted(n for n in dir(P) if n.startswith("plot_")), "__all__ vollständig")
 
+print("Breite für die App-Karte (höchstens 7.5 Zoll)")
+for name, fig in (("zentrierung", P.plot_pca_zentrierung(Xt)), ("hauptachsen", P.plot_pca_hauptachsen(X)),
+                  ("projektion", P.plot_pca_projektion(X)), ("scores", P.plot_pca_scores(X)),
+                  ("iris", P.plot_pca_iris()), ("pseudoinverse", P.plot_pseudoinverse([[1, 1], [2, 2]]))):
+    check(fig.get_figwidth() <= 7.5, f"{name}: Breite {fig.get_figwidth():.2f} Zoll <= 7.5")
+
 print("Rechnung hinter den Zeichnungen")
 lam, V, C = P._hauptachsen(X)
 check(np.allclose(C, X.T @ X / (len(X) - 1)) and np.allclose(C @ V, V * lam), "C v = λ v")

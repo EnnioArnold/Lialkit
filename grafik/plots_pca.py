@@ -87,7 +87,7 @@ def _kopf(ax, titel: str, formel: str = ""):
 
 
 def _schluessel(fig, text: str, x: float = 0.03, y: float = 0.015):
-    fig.text(x, y, text, fontsize=9.5, color=D.BODY, ha="left", va="bottom")
+    fig.text(x, y, text, fontsize=9, color=D.BODY, ha="left", va="bottom", linespacing=1.5)
 
 
 def _punkte(ax, P, **kw):
@@ -112,8 +112,8 @@ def plot_pca_zentrierung(X_tilde, groesse: float = 4.2):
     M = np.eye(m) - np.ones((m, m)) / m
     X = M @ Xt
     mu = Xt.mean(axis=0)
-    fig, axs = plt.subplots(1, 2, figsize=(groesse * 2 + 0.6, groesse + 1.5))
-    fig.subplots_adjust(left=0.06, right=0.985, bottom=0.17, top=0.8, wspace=0.38)
+    fig, axs = plt.subplots(1, 2, figsize=(groesse * 1.75, groesse + 0.9))             # 7.35 Zoll breit
+    fig.subplots_adjust(left=0.075, right=0.985, bottom=0.26, top=0.77, wspace=0.42)
     for ax in axs:
         _style_2d(ax)
         ax.set_xlabel("x₁")
@@ -137,6 +137,7 @@ def plot_pca_zentrierung(X_tilde, groesse: float = 4.2):
         a.annotate("−x̄", xy=mu / 2, xytext=(-8, 8) if mu[0] * mu[1] >= 0 else (8, 8),
                    textcoords="offset points", fontsize=11, fontweight="bold", color=INK,
                    ha="center", path_effects=_halo(), zorder=8)
+    b.set_ylabel("")                                         # Platz für den Pfeil M
     _kopf(b, "Zentriert", r"$X = M\tilde{X}$: Schwerpunkt im Ursprung")
     _punkte(b, X.T)
     b.plot(0, 0, "D", color=RED, ms=9, mec=INK, mew=1.1, zorder=7)
@@ -147,12 +148,12 @@ def plot_pca_zentrierung(X_tilde, groesse: float = 4.2):
     y = (pa.y0 + pa.y1) / 2
     fig.add_artist(FancyArrowPatch((pa.x1 + 0.008, y), (pb.x0 - 0.05, y), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=12, color=INK, lw=1.3))
-    fig.text((pa.x1 + pb.x0) / 2 - 0.02, y + 0.022, "M", ha="center", va="bottom", fontsize=11,
+    fig.text((pa.x1 + pb.x0) / 2 - 0.02, y + 0.015, "M", ha="center", va="bottom", fontsize=11,
              fontweight="bold", color=INK)
     fig.suptitle("Zentrieren: den Schwerpunkt in den Ursprung schieben", x=0.03, y=0.985, ha="left",
-                 fontsize=13, **TITLE)
-    _schluessel(fig, f"● Sample (m = {m})    ◆ Schwerpunkt    + Ursprung    "
-                f"x̄ = ({_zahl(mu[0])}, {_zahl(mu[1])})    gleiche Skala in beiden Feldern")
+                 fontsize=12.5, **TITLE)
+    _schluessel(fig, f"● Sample (m = {m})    ◆ Schwerpunkt    + Ursprung    x̄ = ({_zahl(mu[0])}, {_zahl(mu[1])})\n"
+                "gleiche Skala in beiden Feldern")
     return _finish(fig)
 
 
@@ -169,8 +170,8 @@ def plot_pca_hauptachsen(X, groesse: float = 4.8):
     X = _zentriert(_daten(X))
     lam, V, C = _hauptachsen(X)
     anteil = lam / lam.sum()
-    fig, ax = plt.subplots(figsize=(groesse + 1.6, groesse + 0.7))
-    fig.subplots_adjust(left=0.1, right=0.97, bottom=0.17, top=0.8)
+    fig, ax = plt.subplots(figsize=(groesse + 1.6, groesse + 0.9))
+    fig.subplots_adjust(left=0.1, right=0.97, bottom=0.2, top=0.8)
     _style_2d(ax)
     _kopf(ax, "Hauptachsen und Kovarianz-Ellipse", r"$C = X^T X/(m-1)$,  $C\,v_i = \lambda_i v_i$")
     e1, e2 = _ellipse(V, lam, 1), _ellipse(V, lam, 2)
@@ -191,7 +192,7 @@ def plot_pca_hauptachsen(X, groesse: float = 4.8):
     ax.text(0.97, 0.04, "\n".join(f"λ{'₁₂'[j]} = {_zahl(lam[j])}  →  {anteil[j]:.1%}" for j in range(2)),
             transform=ax.transAxes, ha="right", va="bottom", fontsize=10.5, fontweight="bold", color=INK,
             linespacing=1.5, path_effects=_halo(), zorder=8)
-    _schluessel(fig, "Pfeillänge vᵢ = √λᵢ (1σ)    durchgezogen: 1σ-Ellipse, gestrichelt: 2σ    "
+    _schluessel(fig, "Pfeillänge vᵢ = √λᵢ (1σ)    durchgezogen: 1σ-Ellipse, gestrichelt: 2σ\n"
                 "Anteil = λᵢ/(λ₁+λ₂)", x=0.1)
     return _finish(fig)
 
@@ -213,8 +214,8 @@ def plot_pca_projektion(X, k: int = 1, groesse: float = 4.8):
     anteil = float(lam[:k].sum() / lam.sum())
     Vk = V[:, :k]
     P = X @ Vk @ Vk.T                                         # Projektion XVₖVₖᵀ
-    fig, ax = plt.subplots(figsize=(groesse + 1.2, groesse + 0.6))
-    fig.subplots_adjust(left=0.1, right=0.97, bottom=0.17, top=0.8)
+    fig, ax = plt.subplots(figsize=(groesse + 1.2, groesse + 0.8))
+    fig.subplots_adjust(left=0.1, right=0.97, bottom=0.2, top=0.8)
     _style_2d(ax)
     _kopf(ax, f"Projektion auf PC1{' und PC2' if k == 2 else ''}: {anteil:.1%} der Varianz erhalten",
           r"$X V_k V_k^T$: Lot auf die Hauptachse" if k == 1 else r"$X V V^T = X$: nichts geht verloren")
@@ -297,7 +298,7 @@ def _iris_daten():
 def plot_pca_iris(groesse: float = 5.0):
     """
     PCA an 3 synthetischen, iris-ähnlichen Gruppen (4 Variablen, 3×50 Samples, Seed 13;
-    kein Download). Links PC1 gegen PC2 (Gruppen mit Farbe und Marker-Form), rechts
+    kein Download). Oben PC1 gegen PC2 (Gruppen mit Farbe und Marker-Form), darunter
     der Scree-Plot: erklärte Varianz je PC und kumulativ.
     """
     import matplotlib.pyplot as plt
@@ -313,9 +314,9 @@ def plot_pca_iris(groesse: float = 5.0):
     Z = X @ Vt.T
     lam = s ** 2 / (X.shape[0] - 1)
     anteil = lam / lam.sum()
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(groesse * 2.2, groesse * 0.95),
-                                 gridspec_kw=dict(width_ratios=[1.45, 1]))
-    fig.subplots_adjust(left=0.065, right=0.985, bottom=0.2, top=0.8, wspace=0.2)
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(groesse * 1.45, groesse * 1.75),   # 7.25 Zoll breit, untereinander
+                                 gridspec_kw=dict(height_ratios=[1.15, 1]))
+    fig.subplots_adjust(left=0.1, right=0.975, bottom=0.115, top=0.86, hspace=0.52)
     _style_2d(ax)
     _kopf(ax, "PC1 gegen PC2", r"Scores $U\Sigma = XV$, Gruppe nach Farbe und Form")
     stil = [dict(marker="o", mfc=INK, mec=D.PLOT_BG, ms=6.0, label="Gruppe A"),
@@ -343,10 +344,10 @@ def plot_pca_iris(groesse: float = 5.0):
     bx.set_ylim(0, 1.1)
     bx.set_xlim(0.4, 4.6)
     bx.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
-    fig.suptitle("PCA: 4 Variablen auf wenige Hauptkomponenten", x=0.065, y=0.985, ha="left",
-                 fontsize=13, **TITLE)
-    _schluessel(fig, "Synthetische, iris-ähnliche Daten (3×50 Samples, nur zentriert, nicht standardisiert)    "
-                "Balken: je PC, Linie: kumulativ", x=0.065)
+    fig.suptitle("PCA: 4 Variablen auf wenige Hauptkomponenten", x=0.03, y=0.985, ha="left",
+                 fontsize=12.5, **TITLE)
+    _schluessel(fig, "Synthetische, iris-ähnliche Daten (3×50 Samples, nur zentriert, nicht standardisiert)\n"
+                "Balken: je PC, Linie: kumulativ", x=0.03)
     return _finish(fig)
 
 
@@ -388,8 +389,8 @@ def plot_pseudoinverse(A, groesse: float = 4.6):
         h = np.sqrt(1 - c * c)
         u = np.linspace(-h, h, 40)
         gitter += [np.vstack([np.full_like(u, c), u]), np.vstack([u, np.full_like(u, c)])]
-    fig, axs = plt.subplots(1, 2, figsize=(groesse * 2 + 0.6, groesse + 2.0))
-    fig.subplots_adjust(left=0.05, right=0.985, bottom=0.3, top=0.8, wspace=0.3)
+    fig, axs = plt.subplots(1, 2, figsize=(groesse * 1.6, groesse + 1.5))                # 7.36 Zoll breit
+    fig.subplots_adjust(left=0.075, right=0.985, bottom=0.3, top=0.8, wspace=0.42)
     felder = [(A, "A: Einheitskreis → Bild", rf"$Ax = U\Sigma V^T x$,  Rang $r = {r}$",
                [(V[:, j], s[j] * U[:, j], f"σ{'₁₂'[j]}u{'₁₂'[j]}") for j in range(r)]),
               (Aplus, "A⁺: Einheitskreis → Bild", r"$A^{+} = V\Sigma^{+}U^T$:  $v_i/\sigma_i$ statt $\sigma_i u_i$",
@@ -436,11 +437,11 @@ def plot_pseudoinverse(A, groesse: float = 4.6):
     y = (pa.y0 + pa.y1) / 2
     fig.add_artist(FancyArrowPatch((pa.x1 + 0.008, y), (pb.x0 - 0.05, y), transform=fig.transFigure,
                                    arrowstyle="-|>", mutation_scale=12, color=INK, lw=1.3))
-    fig.text((pa.x1 + pb.x0) / 2 - 0.02, y + 0.022, "Σ⁺", ha="center", va="bottom", fontsize=11,
+    fig.text((pa.x1 + pb.x0) / 2 - 0.02, y + 0.015, "Σ⁺", ha="center", va="bottom", fontsize=11,
              fontweight="bold", color=INK)
-    fig.suptitle("Pseudoinverse: A⁺ = VΣ⁺Uᵀ kehrt jedes σᵢ > 0 um und lässt σᵢ = 0 bei 0",
-                 x=0.03, y=0.985, ha="left", fontsize=13, **TITLE)
+    fig.suptitle("Pseudoinverse A⁺ = VΣ⁺Uᵀ: σᵢ > 0 wird zu 1/σᵢ, σᵢ = 0 bleibt 0",
+                 x=0.03, y=0.985, ha="left", fontsize=12, **TITLE)
     zahlen = lambda M: "(" + "; ".join(" ".join(_zahl(x if abs(x) > 1e-12 else 0.0) for x in z) for z in M) + ")"
-    _schluessel(fig, f"A = {zahlen(A)}    A⁺ = {zahlen(Aplus)}  (stimmt mit np.linalg.pinv überein)    "
+    _schluessel(fig, f"A = {zahlen(A)}    A⁺ = {zahlen(Aplus)}  (stimmt mit np.linalg.pinv überein)\n"
                 "grau gestrichelt: Einheitskreis, schwarz gestrichelt: A⁺A·Kreis", x=0.03)
     return _finish(fig)
