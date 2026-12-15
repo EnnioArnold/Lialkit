@@ -7,18 +7,21 @@ plot_svd_kugel       Einheitskugel → Ellipsoid mit Halbachsen σᵢuᵢ (3×3)
 plot_bildkompression Folie 6: Rang-k-Approximation, k = 5, 10, 15, 20, 25 und Original
 plot_singulaerwerte  Spektrum σ₁ ≥ σ₂ ≥ … (wie schnell die Werte abfallen)
 
-Gestaltung wie plots.py: Akzent für das Gegebene (vᵢ, Kreis), Tinte für das
-Ergebnis (σᵢuᵢ, Ellipse), grau gestrichelt für Hilfslinien.
+Gestaltung wie plots.py: Original/Eingabe in Charcoal, Bild/Ergebnis in Orange,
+Pfeile in Tinte (dick = 1. Achse, dünn = 2. Achse). Orange ist nur Linie und
+Fläche; Text bleibt Tinte (Kontrast ≥ 4.5:1). Jede Information hat einen
+zweiten Träger neben der Farbe (Marker-Form, Linienstil, Beschriftung).
+Beschriftungen tragen einen Halo in Seitenfarbe und liegen nie auf dem Pfeil.
 """
 
 from __future__ import annotations
 
 from ..rechnen.svd import rang_k_approximation, singulaerwertzerlegung, testbild
 from .. import design as D
-from .plots import COLORS, GREY, INK, RED, _finish, _style_2d, _style_3d, _swiss
+from .plots import GREY, INK, RED, TITLE, _finish, _style_2d, _style_3d, _swiss
 
 PFEILE = (INK, D.CHARCOAL, D.BODY)   # Richtungen in Grautönen, Orange bleibt dem Bild
-from .plots_abbildung import _pfeil
+_LW = (2.4, 1.7, 1.7)                # 1. Achse dick, übrige dünner: Rang nicht nur über Grauton
 
 
 def _np(M):
@@ -26,83 +29,178 @@ def _np(M):
     return np.array([[float(x) for x in r] for r in M.rows])
 
 
+def _halo(w: float = 3.0):
+    """Seitenfarbener Rand: Text und Pfeile bleiben auf Gitter und Flächen lesbar."""
+    import matplotlib.patheffects as pe
+    return [pe.withStroke(linewidth=w, foreground=D.PLOT_BG)]
+
+
+def _achse(ax, vec, farbe, name: str, lw: float = 2.0, abstand: float = 14):
+    """Pfeil 0 → vec mit Halo; der Name steht hinter der Spitze (in Pfeilrichtung), nie auf dem Pfeil."""
+    import numpy as np
+    vec = np.asarray(vec, dtype=float)
+    laenge = float(np.linalg.norm(vec))
+    if laenge < 1e-9:
+        return
+    ax.annotate("", xy=tuple(vec), xytext=(0, 0), zorder=5, arrowprops=dict(
+        arrowstyle="-|>,head_length=0.55,head_width=0.22", color=farbe, lw=lw,
+        shrinkA=0, shrinkB=0, mutation_scale=11, path_effects=_halo(lw + 2.4)))
+    d = vec / laenge * abstand
+    ax.annotate(name, xy=tuple(vec), xytext=tuple(d),
+                textcoords="offset points", ha="center", va="center", zorder=6,
+                color=farbe, fontsize=10.5, fontweight="bold", linespacing=1.15,
+                path_effects=_halo(3.2))
+
+
+def _zahl(x: float) -> str:
+    return f"{x:.3g}"
+
+
 @_swiss
 def plot_svd_abbildung(A, titel: str = "", groesse: float = 3.6):
     """
-    Folie 11 für eine 2×2-Matrix: x auf dem Einheitskreis mit v₁, v₂ (Akzent),
-    nach Vᵀ (vᵢ → eᵢ), nach Σ (Achsenellipse σ₁e₁, σ₂e₂), nach U (Ellipse
-    mit Halbachsen σ₁u₁ = Av₁, σ₂u₂ = Av₂, Tinte).
+    Folie 11 für eine 2×2-Matrix in vier Schritten mit gleichen Achsen:
+    x auf dem Einheitskreis mit v₁, v₂ → nach Vᵀ (vᵢ → eᵢ) → nach Σ
+    (σ₁e₁, σ₂e₂) → nach U (Halbachsen σ₁u₁ = Av₁, σ₂u₂ = Av₂).
+    Das Gitter im Kreis wird mitverformt, Marker (◆ bei (1, 0), ▲ bei (0, 1))
+    zeigen Drehung/Spiegelung, die Achsenlängen sind mit σᵢ beschriftet.
     """
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.patches import FancyArrowPatch
+    from matplotlib.ticker import MaxNLocator
 
     r = singulaerwertzerlegung(A)
     if (r.m, r.n) != (2, 2):
         raise ValueError("Gezeichnet wird eine 2×2-Matrix (Abbildung der Ebene)")
     U, S, V = _np(r.U), _np(r.S), _np(r.V)
-    t = np.linspace(0, 2 * np.pi, 200)
+    sig = np.diag(S)
+    t = np.linspace(0, 2 * np.pi, 240)
     kreis = np.vstack([np.cos(t), np.sin(t)])
-    stufen = [("x auf dem Einheitskreis", np.eye(2), V, ("v₁", "v₂")),
-              ("nach $V^T$: Drehung/Spiegelung", V.T, np.eye(2), ("e₁", "e₂")),
-              ("nach Σ: Streckung", S @ V.T, S, ("σ₁e₁", "σ₂e₂")),
-              (r"nach $U$: $Ax = U\Sigma V^T x$", U @ S @ V.T, U @ S, ("σ₁u₁", "σ₂u₂"))]
-    weite = max(1.0, float(np.abs(S).max())) * 1.3
-    fig, axs = plt.subplots(1, 4, figsize=(groesse * 4, groesse + 0.4))
-    for k, (ax, (kopf, M, pfeile, namen)) in enumerate(zip(axs, stufen)):
-        _style_2d(ax, kopf)
-        bild = M @ kreis
+    w = np.arange(12) * 2 * np.pi / 12                       # Punkte auf dem Kreis
+    punkte = np.vstack([np.cos(w), np.sin(w)])
+    gitter = []                                              # Gitter im Kreis: x = c und y = c
+    for c in (-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75):
+        h = np.sqrt(1 - c * c)
+        u = np.linspace(-h, h, 40)
+        gitter += [np.vstack([np.full_like(u, c), u]), np.vstack([u, np.full_like(u, c)])]
+    stufen = [("1  Einheitskreis", r"$x$ mit $\|x\|=1$", np.eye(2), ("v₁", "v₂")),
+              ("2  Drehung/Spiegelung", r"$V^T x$  ($v_i \mapsto e_i$)", V.T, ("e₁", "e₂")),
+              ("3  Streckung", r"$\Sigma V^T x$", S @ V.T, ("σ₁e₁", "σ₂e₂")),
+              ("4  Drehung/Spiegelung", r"$U\Sigma V^T x = Ax$", U @ S @ V.T, ("σ₁u₁", "σ₂u₂"))]
+    # Felder 1–2 (Drehungen) und 3–4 (nach der Streckung) haben je gleiche Achsen, sonst wäre der Kreis winzig
+    weite = [1.5, 1.5, max(1.5, float(sig.max()) * 1.4), max(1.5, float(sig.max()) * 1.4)]
+    fig, axs = plt.subplots(1, 4, figsize=(groesse * 4 + 0.6, groesse * 1.25 + 0.2))
+    fig.subplots_adjust(left=0.035, right=0.995, bottom=0.15, top=0.76, wspace=0.3)
+    for k, (ax, (kopf, formel, M, namen)) in enumerate(zip(axs, stufen)):
+        _style_2d(ax)
+        ax.set_title(kopf, loc="left", pad=26, **TITLE)
+        ax.text(0, 1.03, formel, transform=ax.transAxes, va="bottom", fontsize=10.5, color=D.BODY)
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=5, steps=[1, 2, 5]))
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=5, steps=[1, 2, 5]))
         farbe = D.PLOT_ORIGINAL if k == 0 else RED
-        ax.fill(*bild, color=farbe, alpha=0.08, lw=0)
-        ax.plot(*bild, color=farbe, lw=1.8)
+        if k >= 2:                                           # Einheitskreis als Massstab, gestrichelt
+            ax.plot(*kreis, color=GREY, lw=1.0, ls=(0, (3, 3)), zorder=2)
+        bild = M @ kreis
+        ax.fill(*bild, color=farbe, alpha=0.08, lw=0, zorder=2)
+        for g in gitter:
+            ax.plot(*(M @ g), color=GREY, lw=0.6, alpha=0.8, zorder=2)
+        ax.plot(*bild, color=farbe, lw=2.2, zorder=3)
+        P = M @ punkte
+        ax.plot(*P, "o", color=farbe, ms=3.6, mec=D.PLOT_BG, mew=0.8, zorder=4)
+        ax.plot(*P[:, 0], "D", color=INK, ms=6.5, mec=D.PLOT_BG, mew=1.0, zorder=7)
+        ax.plot(*P[:, 3], "^", color=INK, ms=7.5, mec=D.PLOT_BG, mew=1.0, zorder=7)
         for j in range(2):
-            if np.linalg.norm(pfeile[:, j]) > 1e-9:
-                _pfeil(ax, tuple(pfeile[:, j]), PFEILE[j], namen[j])
-        ax.set_xlim(-weite, weite)
-        ax.set_ylim(-weite, weite)
+            _achse(ax, (M @ V)[:, j], PFEILE[j], namen[j], _LW[j])
+        if k >= 2:
+            ax.text(0.04, 0.04, f"σ₁ = {_zahl(sig[0])}\nσ₂ = {_zahl(sig[1])}", transform=ax.transAxes,
+                    ha="left", va="bottom", fontsize=10.5, fontweight="bold", color=INK, zorder=8,
+                    path_effects=_halo())
+        ax.set_xlim(-weite[k], weite[k])
+        ax.set_ylim(-weite[k], weite[k])
+    fig.canvas.draw()                                        # Seitenverhältnis festlegen, dann Pfeile dazwischen
+    for ax, nxt, name in zip(axs[:-1], axs[1:], ("Vᵀ", "Σ", "U")):
+        a, b = ax.get_position(), nxt.get_position()
+        y = (a.y0 + a.y1) / 2
+        fig.add_artist(FancyArrowPatch((a.x1 + 0.008, y), (b.x0 - 0.026, y), transform=fig.transFigure,
+                                       arrowstyle="-|>", mutation_scale=12, color=INK, lw=1.3))
+        fig.text((a.x1 + b.x0) / 2, y + 0.022, name, ha="center", va="bottom", fontsize=11,
+                 fontweight="bold", color=INK)
     fig.suptitle(titel or "Jede lineare Abbildung: Drehung – Streckung – Drehung (Folie 11)",
-                 x=0.01, ha="left", fontsize=12)
-    fig.tight_layout(rect=(0, 0, 1, 0.92))
+                 x=0.035, y=0.985, ha="left", fontsize=13, **TITLE)
+    fig.text(0.035, 0.02, "◆ Punkt (1, 0)    ▲ Punkt (0, 1)    gestrichelt: Einheitskreis als Massstab    "
+             "Pfeile: dick = 1. Achse, dünn = 2. Achse    Achsen: Felder 1–2 und 3–4 je gleich",
+             fontsize=9.5, color=D.BODY, ha="left", va="bottom")
     return _finish(fig)
 
 
 @_swiss
 def plot_svd_kugel(A, titel: str = "", groesse: float = 4.8):
     """
-    Links die Einheitskugel mit v₁, v₂, v₃ (Akzent), rechts das Bild A·Kugel:
-    ein Ellipsoid mit den Halbachsen σᵢuᵢ = Avᵢ (Tinte). Für 3×3-Matrizen.
+    Links die Einheitskugel mit v₁, v₂, v₃, rechts das Bild A·Kugel: ein
+    Ellipsoid mit den Halbachsen σᵢuᵢ = Avᵢ. Flächen transparent, dünnes
+    Gitter, die drei Hauptkreise (in den vᵢvⱼ-Ebenen) betonen die Verformung.
+    Für 3×3-Matrizen.
     """
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.patches import FancyArrowPatch
 
     r = singulaerwertzerlegung(A)
     if (r.m, r.n) != (3, 3):
         raise ValueError("Gezeichnet wird eine 3×3-Matrix (Kugel → Ellipsoid)")
     Af, V, U = _np(r.A), _np(r.V), _np(r.U)
     s = [float(x) for x in r.sigma]
-    a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 40), np.linspace(0, np.pi, 20))
+    a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 48), np.linspace(0, np.pi, 25))
     kugel = np.stack([np.cos(a) * np.sin(b), np.sin(a) * np.sin(b), np.cos(b)])
-    ell = np.einsum("ij,jkl->ikl", Af, kugel)
-    weite = max(1.0, max(s)) * 1.15
-    fig = plt.figure(figsize=(groesse * 2, groesse))
-    for k, (flaeche, achsen, namen, farbe, kopf) in enumerate((
-            (kugel, V, ["v₁", "v₂", "v₃"], D.PLOT_ORIGINAL, "Einheitskugel, vᵢ"),
-            (ell, U * s, ["σ₁u₁", "σ₂u₂", "σ₃u₃"], RED, "Ellipsoid A·Kugel, σᵢuᵢ = Avᵢ"))):
+    t = np.linspace(0, 2 * np.pi, 120)
+    # Hauptkreise: cos t·vᵢ + sin t·vⱼ; das Bild unter A ist cos t·σᵢuᵢ + sin t·σⱼuⱼ
+    kreise = [V[:, [i]] * np.cos(t) + V[:, [j]] * np.sin(t) for i, j in ((0, 1), (0, 2), (1, 2))]
+    fig = plt.figure(figsize=(groesse * 2, groesse * 1.1))
+    achsen3 = []
+    for k, (M, achsen, namen, farbe, kopf, lim) in enumerate((
+            (np.eye(3), V, ["v₁", "v₂", "v₃"], D.PLOT_ORIGINAL, "Einheitskugel mit vᵢ", 1.2),
+            (Af, U * s, ["σ₁u₁", "σ₂u₂", "σ₃u₃"], RED, "Ellipsoid A·Kugel: σᵢuᵢ = Avᵢ",
+             max(1.0, max(s)) * 1.05))):
         ax = fig.add_subplot(1, 2, k + 1, projection="3d")
+        achsen3.append(ax)
+        ax.computed_zorder = False                           # Zeichenreihenfolge selbst bestimmen
         _style_3d(ax, kopf)
-        ax.plot_wireframe(*flaeche, color=farbe, alpha=0.18, lw=0.5, rstride=2, cstride=2)
-        lim0 = 1.15 if k == 0 else weite
+        ax.view_init(elev=22, azim=-58)
+        flaeche = np.einsum("ij,jkl->ikl", M, kugel)
+        ax.plot_surface(*flaeche, color=farbe, alpha=0.1, linewidth=0, antialiased=True, shade=False, zorder=1)
+        ax.plot_wireframe(*flaeche, color=farbe, alpha=0.3, lw=0.35, rstride=3, cstride=3, zorder=2)
+        for c in kreise:
+            ax.plot(*(M @ c), color=farbe, lw=1.1, alpha=0.95, zorder=3)
         for j in range(3):
             v = achsen[:, j]
-            ax.plot([0, v[0]], [0, v[1]], [0, v[2]], color=PFEILE[j], lw=2.2)
-            lage = v / max(np.linalg.norm(v), 1e-9) * max(np.linalg.norm(v) * 1.08, 0.35 * lim0)  # kurze Achsen: Name nicht im Zentrum
-            ax.text(*lage, namen[j], color=PFEILE[j], fontsize=11, fontweight="bold")
-        lim = 1.15 if k == 0 else weite
+            laenge = float(np.linalg.norm(v))
+            if laenge < 1e-9:
+                continue
+            ax.plot(*zip(-v, v), color=PFEILE[j], lw=0.8, ls=(0, (3, 3)), alpha=0.7, zorder=4)  # ganze Achse
+            ax.quiver(0, 0, 0, *v, color=PFEILE[j], lw=_LW[j] + 0.3, arrow_length_ratio=0.1,
+                      zorder=5)
+            tip = v / laenge * (laenge + 0.16 * lim)          # kurze Achsen: Name nicht im Zentrum
+            txt = ax.text(*tip, namen[j], color=PFEILE[j], fontsize=11, fontweight="bold",
+                          ha="center", va="center", zorder=6)
+            txt.set_path_effects(_halo(3.2))
         ax.set_xlim(-lim, lim)
         ax.set_ylim(-lim, lim)
         ax.set_zlim(-lim, lim)
-        ax.set_box_aspect([1, 1, 1])
-    fig.suptitle(titel or "σ = " + ", ".join(f"{x:.4g}" for x in s), x=0.01, ha="left", fontsize=12)
-    fig.tight_layout()
+        ax.set_box_aspect([1, 1, 1], zoom=1.0)
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.14, top=0.86, wspace=0.22)
+    fig.canvas.draw()
+    p, q = achsen3[0].get_position(), achsen3[1].get_position()
+    y = (p.y0 + p.y1) / 2
+    fig.add_artist(FancyArrowPatch((p.x1 - 0.03, y), (q.x0 + 0.04, y), transform=fig.transFigure,
+                                   arrowstyle="-|>", mutation_scale=14, color=INK, lw=1.4))
+    fig.text((p.x1 + q.x0) / 2, y + 0.02, "A", ha="center", va="bottom", fontsize=12,
+             fontweight="bold", color=INK)
+    fig.suptitle(titel or "Kugel → Ellipsoid: " + " ≥ ".join(f"σ{'₁₂₃'[j]} = {_zahl(s[j])}" for j in range(3)),
+                 x=0.03, y=0.98, ha="left", fontsize=13, **TITLE)
+    fig.text(0.03, 0.02, "Pfeillänge = σᵢ (rechts) bzw. 1 (links)    gestrichelt: ganze Achse (±)    "
+             "Linie: Hauptkreis in der vᵢvⱼ-Ebene    Pfeile: dick = 1. Achse", fontsize=9.5,
+             color=D.BODY, ha="left", va="bottom")
     return _finish(fig)
 
 
@@ -111,27 +209,50 @@ def plot_bildkompression(bild=None, ks=(5, 10, 15, 20, 25), groesse: float = 2.6
     """
     Folie 6: das Bild (Standard: testbild(), 49×83) mit k Singulärwerten
     rekonstruiert, Aₖ = σ₁u₁v₁ᵀ + … + σₖuₖvₖᵀ, und das Original zum Vergleich.
+    Unter jedem Bild: Speicher (m + 1 + n)·k im Verhältnis zu m·n (Balken und
+    Zahl) und der relative Fehler ‖A − Aₖ‖/‖A‖ (Frobenius).
     """
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.patches import Rectangle
 
     A = testbild() if bild is None else np.asarray(bild, dtype=float)
     m, n = A.shape
-    rg = np.linalg.matrix_rank(A)
-    felder = [(rang_k_approximation(A, k), f"{k} von {rg} Singulärwerten") for k in ks]
-    felder.append((A, "Original"))
+    s = np.linalg.svd(A, compute_uv=False)
+    rg = int(np.linalg.matrix_rank(A))
+    total = float(np.sum(s ** 2))
+    felder = []
+    for k in ks:
+        Ak = rang_k_approximation(A, k)
+        k = max(0, min(int(k), len(s)))
+        faktor = (m + 1 + n) * k / (m * n)
+        fehler = float(np.sqrt(np.sum(s[k:] ** 2) / total)) if total > 0 else 0.0
+        felder.append((Ak, f"k = {k}", f"von {rg}", faktor, f"Speicher {faktor:.0%}  ·  Fehler {fehler:.1%}"))
+    felder.append((A, "Original", f"{m}×{n}", 1.0, f"{m * n} Werte  ·  Fehler 0 %"))
     spalten = 3
     zeilen = -(-len(felder) // spalten)
-    fig, axs = plt.subplots(zeilen, spalten, figsize=(groesse * spalten * max(1, n / m) * 0.75,
-                                                      groesse * zeilen))
+    breite = groesse * spalten * max(1.0, n / m * 0.75)
+    fig, axs = plt.subplots(zeilen, spalten, figsize=(breite, (groesse * 1.2) * zeilen + 0.5))
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.06, hspace=0.3, wspace=0.08)
     for ax in np.ravel(axs):
         ax.axis("off")
-    for ax, (B, kopf) in zip(np.ravel(axs), felder):
+    for ax, (B, kopf, zusatz, faktor, text) in zip(np.ravel(axs), felder):
+        ax.axis("on")
         ax.imshow(B, cmap="gray", vmin=0, vmax=1, interpolation="nearest")
-        ax.set_title(kopf, fontsize=10.5)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_color(D.STONE)
+            sp.set_linewidth(0.8)
+        ax.set_title(kopf, loc="left", pad=6, fontsize=12.5, **TITLE)
+        ax.text(1, 1.03, zusatz, transform=ax.transAxes, ha="right", va="bottom", fontsize=10, color=D.BODY)
+        ax.text(0, -0.05, text, transform=ax.transAxes, ha="left", va="top", fontsize=10, color=INK)
+        ax.add_patch(Rectangle((0, -0.21), 1, 0.045, transform=ax.transAxes, clip_on=False,
+                               fc=D.HAIRLINE_SOLID, ec="none"))
+        ax.add_patch(Rectangle((0, -0.21), min(faktor, 1.0), 0.045, transform=ax.transAxes, clip_on=False,
+                               fc=RED if faktor < 1 else D.PLOT_ORIGINAL, ec="none"))
     fig.suptitle(f"{m}×{n}-Graustufenbild: " + r"$A \approx \sum_{i=1}^{k} \sigma_i u_i v_i^T$ (Folie 6)",
-                 x=0.01, ha="left", fontsize=12)
-    fig.tight_layout()
+                 x=0.02, y=0.985, ha="left", fontsize=13, **TITLE)
     return _finish(fig)
 
 
@@ -139,30 +260,61 @@ def plot_bildkompression(bild=None, ks=(5, 10, 15, 20, 25), groesse: float = 2.6
 def plot_singulaerwerte(A=None, k: int | None = 10, groesse: float = 4.5):
     """
     Singulärwert-Spektrum σ₁ ≥ σ₂ ≥ … ≥ 0 (Standard: testbild()); die ersten k
-    (Approximation) in Tinte, der Rest grau. Rechts der Anteil Σᵢ≤ₖ σᵢ² / Σ σᵢ².
+    (Approximation) mit gefüllten, der Rest mit offenen Markern. Rechts der
+    kumulative Anteil Σᵢ≤ₖ σᵢ² / Σ σᵢ² mit Linien bei 90 % und 95 % und dem
+    kleinsten k, das sie erreicht (Ellbogen der Kurve).
     """
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.ticker import MaxNLocator, PercentFormatter
 
     A = testbild() if A is None else np.asarray(
         [[float(x) for x in r] for r in A.rows] if hasattr(A, "rows") else A, dtype=float)
     s = np.linalg.svd(A, compute_uv=False)
     i = np.arange(1, len(s) + 1)
-    k = len(s) if k is None else min(k, len(s))
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(groesse * 2.2, groesse))
-    _style_2d(ax, "Singulärwerte σᵢ")
-    ax.set_aspect("auto")
-    ax.vlines(i, 0, s, color=[INK if j <= k else GREY for j in i], lw=1.6)
-    ax.plot(i, s, "o", color=RED, ms=3.5, zorder=3)
-    ax.set_xlabel("i")
-    _style_2d(bx, "Erfasster Anteil Σσᵢ² (Energie)")
-    bx.set_aspect("auto")
+    k = len(s) if k is None else max(1, min(k, len(s)))
     anteil = np.cumsum(s ** 2) / np.sum(s ** 2)
-    bx.plot(i, anteil, color=INK, lw=1.8)
-    bx.axvline(k, color=GREY, ls="--", lw=1.2)
-    bx.annotate(f"k = {k}: {anteil[k - 1]:.1%}", xy=(k, anteil[k - 1]), xytext=(8, -16),
-                textcoords="offset points", color=INK, fontsize=10)
-    bx.set_ylim(min(anteil) * 0.98, 1.005)
-    bx.set_xlabel("k")
-    fig.tight_layout()
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(groesse * 2.3, groesse * 0.95))
+    fig.subplots_adjust(left=0.06, right=0.985, bottom=0.23, top=0.82, wspace=0.16)
+    # links: Spektrum
+    _style_2d(ax)
+    ax.set_title("Singulärwerte σᵢ", loc="left", pad=14, **TITLE)
+    ax.set_aspect("auto")
+    ax.vlines(i, 0, s, color=[INK if j <= k else D.STONE for j in i], lw=1.5, zorder=2)
+    ax.plot(i[:k], s[:k], "o", color=RED, ms=5, mec=D.PLOT_BG, mew=0.8, zorder=4)
+    ax.plot(i[k:], s[k:], "o", mfc=D.PLOT_BG, mec=D.CHARCOAL, mew=1.0, ms=4, zorder=3)
+    if k < len(s):
+        ax.axvline(k + 0.5, color=GREY, ls="--", lw=1.1, zorder=1)
+        ax.text(k + 1.2, s[0] * 0.55, f"verworfen\nσₖ₊₁ = {_zahl(s[k])}", color=D.BODY, fontsize=10, va="center")
+    ax.annotate(f"σ₁ = {_zahl(s[0])}", xy=(1, s[0]), xytext=(9, -2), textcoords="offset points",
+                color=INK, fontsize=10.5, fontweight="bold", va="center", path_effects=_halo())
+    ax.set_xlim(0, len(s) + 1)
+    ax.set_ylim(0, s[0] * 1.1)
+    ax.set_xlabel("Index i")
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
+    # rechts: kumulativer Anteil, Ellbogen
+    _style_2d(bx)
+    bx.set_title("Erfasster Anteil Σσᵢ² (Energie)", loc="left", pad=14, **TITLE)
+    bx.set_aspect("auto")
+    unten = max(0.0, min(anteil[0], 0.9) - 0.06)
+    bx.fill_between(i, anteil, unten, color=RED, alpha=0.07, lw=0, zorder=1)
+    bx.plot(i, anteil, color=INK, lw=1.9, zorder=3)
+    for p, stil in ((0.90, (0, (1, 2.5))), (0.95, (0, (4, 3)))):
+        bx.axhline(p, color=D.CHARCOAL, lw=1.1, ls=stil, zorder=2)
+        kp = int(np.searchsorted(anteil, p - 1e-12) + 1)
+        bx.plot([kp], [anteil[kp - 1]], "s", color=INK, ms=5.5, mec=D.PLOT_BG, mew=0.8, zorder=5)
+        bx.text(len(s), p + 0.004, f"{p:.0%} ab k = {kp}", ha="right", va="bottom", fontsize=10,
+                color=INK, path_effects=_halo())
+    bx.plot([k], [anteil[k - 1]], "o", color=RED, ms=8, mec=INK, mew=1.2, zorder=6)
+    bx.axvline(k, color=GREY, ls="--", lw=1.1, zorder=1)
+    bx.annotate(f"k = {k}: {anteil[k - 1]:.1%}", xy=(k, anteil[k - 1]), xytext=(10, -22),
+                textcoords="offset points", color=INK, fontsize=10.5, fontweight="bold",
+                arrowprops=dict(arrowstyle="-", color=INK, lw=0.8), path_effects=_halo())
+    bx.set_xlim(0, len(s) + 1)
+    bx.set_ylim(unten, 1.006)
+    bx.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    bx.set_xlabel("Anzahl behaltener Singulärwerte k")
+    bx.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
+    fig.text(0.06, 0.01, "● gefüllt = behalten (i ≤ k)    ○ offen = verworfen    ■ erstes k über der Schwelle "
+             "(gepunktet 90 %, gestrichelt 95 %)", fontsize=9.5, color=D.BODY, ha="left", va="bottom")
     return _finish(fig)
