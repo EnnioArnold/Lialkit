@@ -1011,11 +1011,8 @@ class Segmented(QWidget):
         self.enabled = True
         self.disabled_hint = ""
         self.font_ = FONTS.f(13)
-        metrics = QFontMetricsF(self.font_)
         self.seg_min = seg_width or 0
-        self.seg_w = max(self.seg_min, int(
-            max(metrics.horizontalAdvance(o) for o in options)) + 32)
-        self.setFixedSize(self.seg_w * len(options) + 6, 36)
+        self._measure()
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setAccessibleName(" / ".join(self.options))
@@ -1029,7 +1026,7 @@ class Segmented(QWidget):
         p.drawRoundedRect(QRectF(0, 0, self.width(), self.height()), r, r)
         p.setFont(self.font_)
         for i, label in enumerate(self.options):
-            box = QRectF(3 + i * self.seg_w, 3, self.seg_w, self.height() - 6)
+            box = QRectF(3 + sum(self.widths[:i]), 3, self.widths[i], self.height() - 6)
             if i == self.value:
                 p.setBrush(qcolor("fill") if not self.enabled else qcolor("seg"))
                 p.setPen(Qt.NoPen)
@@ -1055,7 +1052,9 @@ class Segmented(QWidget):
     def mousePressEvent(self, event):
         if not self.enabled:
             return
-        i = int((event.position().x() - 3) // self.seg_w)
+        x, i = event.position().x() - 3, 0
+        while i < len(self.widths) - 1 and x >= sum(self.widths[:i + 1]):
+            i += 1
         if 0 <= i < len(self.options) and i != self.value:
             self.value = i
             self.update()
@@ -1065,12 +1064,18 @@ class Segmented(QWidget):
         """Tauscht die Segmente aus (z. B. wenn eine Ansicht wegfällt)."""
         self.options = list(options)
         self.value = min(value, len(self.options) - 1)
-        metrics = QFontMetricsF(self.font_)
-        self.seg_w = max(self.seg_min, int(
-            max(metrics.horizontalAdvance(o) for o in options)) + 32)
-        self.setFixedSize(self.seg_w * len(options) + 6, 36)
+        self._measure()
         self.setAccessibleName(" / ".join(self.options))
         self.update()
+
+    def _measure(self):
+        """Jedes Segment so breit wie sein Text (wie in ANA und DMAT); mit seg_width alle gleich."""
+        metrics = QFontMetricsF(self.font_)
+        widths = [int(metrics.horizontalAdvance(o)) + 32 for o in self.options]
+        if self.seg_min:
+            widths = [max(self.seg_min, *widths)] * len(widths)
+        self.widths = widths
+        self.setFixedSize(sum(widths) + 6, 36)
 
     def set_value(self, i: int):
         self.value = i
@@ -2057,7 +2062,7 @@ class MethodsPage(QWidget):
         mlay = self.card_method.lay
         mlay.addWidget(label("Verfahren", 15, weight=QFont.DemiBold))
         mlay.addSpacing(12)
-        self.seg_method = Segmented(list(METHODS), 0, seg_width=98)
+        self.seg_method = Segmented(list(METHODS), 0)
         self.seg_method.changed.connect(self.set_method)
         mlay.addWidget(self.seg_method)
         mlay.addSpacing(14)
